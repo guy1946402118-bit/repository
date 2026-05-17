@@ -1131,7 +1131,7 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 24px var(--hover-color, var(--matrix-green-dim));
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1024px) {
   .main-grid {
     grid-template-columns: 1fr !important;
     gap: 16px !important;
@@ -1152,7 +1152,7 @@ input:focus, textarea:focus, select:focus {
     gap: 12px !important;
   }
   .quote-section {
-    margin: 0 -12px !important;
+    margin: 0 -12px 24px -12px !important;
     padding: 16px !important;
   }
   .checkin-grid {

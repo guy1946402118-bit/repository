@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState, useCallback, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend, Filler } from 'chart.js';
@@ -80,7 +80,7 @@ export function HomePage() {
         color: c.color,
       })));
     } catch { /* ignore */ }
-  }, [todayCheckIns]);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -91,7 +91,7 @@ export function HomePage() {
     };
     init();
     return () => { mounted = false };
-  }, [loadStats, loadTodayCheckIns, randomQuote]);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -186,7 +186,6 @@ export function HomePage() {
       minHeight: '100vh',
       background: 'linear-gradient(135deg, #0a0a0f 0%, #0d1117 50%, #0a0f14 100%)',
       position: 'relative',
-      overflow: 'hidden',
     }}>
       {/* 科技网格背景 */}
       <div style={{
@@ -345,12 +344,13 @@ export function HomePage() {
         {/* 主要内容区 */}
         <div className="main-grid" style={{
           display: 'grid',
-          gridTemplateColumns: '2fr 1fr 1fr',
+          gridTemplateColumns: 'repeat(3, 1fr)',
           gap: '20px',
           marginBottom: '24px',
+          alignItems: 'stretch',
         }} ref={chartContainerRef}>
           {/* 左侧：趋势图 */}
-          <div className="cyber-border" style={{ padding: '24px' }}>
+          <div className="cyber-border" style={{ padding: '24px', minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{
               fontSize: '15px',
               fontWeight: '600',
@@ -361,6 +361,7 @@ export function HomePage() {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
+              flexShrink: 0,
             }}>
               📈 近 7 天打卡趋势
               <span style={{
@@ -369,7 +370,7 @@ export function HomePage() {
                 fontWeight: '400',
               }}>ANALYTICS</span>
             </div>
-            <div style={{ height: '260px' }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
               <Line data={{
                 labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
                 datasets: [{
@@ -393,7 +394,7 @@ export function HomePage() {
           </div>
 
           {/* 中间：分类占比 */}
-          <div className="cyber-border" style={{ padding: '24px' }}>
+          <div className="cyber-border" style={{ padding: '24px', minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{
               fontSize: '15px',
               fontWeight: '600',
@@ -404,6 +405,7 @@ export function HomePage() {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
+              flexShrink: 0,
             }}>
               🍩 分类占比
               <span style={{
@@ -412,7 +414,7 @@ export function HomePage() {
                 fontWeight: '400',
               }}>分类</span>
             </div>
-            <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {categoryData.every(d => d.value === 0) ? (
                 <div style={{ color: chartColors.accentGlow, fontFamily: "'Courier New'", fontSize: 13, textAlign: 'center' }}>
                   暂无分类数据<br />
@@ -436,17 +438,18 @@ export function HomePage() {
           </div>
 
           {/* 右侧：快速操作 */}
-          <div className="cyber-border" style={{ padding: '24px' }}>
+          <div className="cyber-border" style={{ padding: '24px', minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{
               fontSize: '15px',
               fontWeight: '600',
               color: 'var(--matrix-green)',
-              marginBottom: '18px',
+              marginBottom: '16px',
               fontFamily: "'Courier New', monospace",
               letterSpacing: '1px',
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
+              flexShrink: 0,
             }}>
               ⚡ 快捷入口
               <span style={{
@@ -455,7 +458,14 @@ export function HomePage() {
                 fontWeight: '400',
               }}>QUICK ACCESS</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ 
+              flex: 1,
+              minHeight: 0,
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: '8px',
+              justifyContent: 'center',
+            }}>
               {[
                 { label: '立即打卡', icon: '✅', path: '/checkin', color: '#00ff88' },
                 { label: '查看目标', icon: '🎯', path: '/goals', color: '#00f0ff' },
@@ -467,20 +477,21 @@ export function HomePage() {
                   onClick={() => navigate(item.path)}
                   style={{
                     width: '100%',
-                    padding: '14px 18px',
-                    borderRadius: '10px',
+                    padding: '12px 14px',
+                    borderRadius: '8px',
                     border: `1.5px solid ${item.color}35`,
                     background: `${item.color}08`,
                     color: item.color,
-                    fontSize: '14px',
+                    fontSize: '13px',
                     fontWeight: '600',
                     cursor: 'pointer',
                     fontFamily: "'Courier New', monospace",
                     textAlign: 'left',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
+                    gap: '8px',
                     transition: 'all 0.25s ease',
+                    boxSizing: 'border-box',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = `${item.color}18`;
@@ -493,9 +504,9 @@ export function HomePage() {
                     e.currentTarget.style.transform = 'translateX(0)';
                   }}
                 >
-                  <span style={{ fontSize: '18px' }}>{item.icon}</span>
-                  {item.label}
-                  <span style={{ marginLeft: 'auto', fontSize: '18px', opacity: 0.5 }}>→</span>
+                  <span style={{ fontSize: '16px', flexShrink: 0 }}>{item.icon}</span>
+                  <span>{item.label}</span>
+                  <span style={{ marginLeft: 'auto', fontSize: '14px', opacity: 0.5, flexShrink: 0 }}>→</span>
                 </button>
               ))}
             </div>

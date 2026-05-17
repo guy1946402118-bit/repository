@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { followApi } from '../lib/api';
+import { useUserStore } from '../stores/userStore';
 
 interface FeedItem {
   id: string;
@@ -18,8 +19,10 @@ export function ActivityFeed() {
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [following, setFollowing] = useState<any[]>([]);
   const navigate = useNavigate();
+  const currentUser = useUserStore(state => state.currentUser);
 
   useEffect(() => {
+    if (!currentUser) return;
     const init = async () => {
       try { setFeed(await followApi.getFeed()); } catch { /* ignore */ }
       try { setFollowing(await followApi.getFollowing()); } catch { /* ignore */ }
@@ -27,7 +30,7 @@ export function ActivityFeed() {
     init();
     const timer = setInterval(init, 30000);
     return () => clearInterval(timer);
-  }, []);
+  }, [currentUser]);
 
   const timeAgo = (ts: string | Date) => {
     const diff = Date.now() - new Date(ts).getTime();

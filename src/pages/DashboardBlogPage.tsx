@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
@@ -47,6 +47,8 @@ function SectionTitle({ icon, title, subtitle, color }: { icon: string; title: s
   );
 }
 
+let initRan = false;
+
 export function DashboardBlogPage() {
   const { currentUser } = useUserStore();
   const navigate = useNavigate();
@@ -80,6 +82,7 @@ export function DashboardBlogPage() {
 
   useEffect(() => {
     if (!currentUser) return;
+    let mounted = true;
     const fetchUserData = async () => {
       try {
         const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -92,6 +95,8 @@ export function DashboardBlogPage() {
           db.getNotes(currentUser.id).catch(() => []),
         ]);
 
+        if (!mounted) return;
+        
         const counts: Record<string, number> = {};
         for (const ci of recentCheckIns) {
           counts[ci.category] = (counts[ci.category] || 0) + 1;
@@ -103,7 +108,8 @@ export function DashboardBlogPage() {
       } catch { /* ignore */ }
     };
     fetchUserData();
-  }, [currentUser]);
+    return () => { mounted = false; };
+  }, []);
 
   useEffect(() => {
     const recordVisit = async () => {
@@ -144,17 +150,68 @@ export function DashboardBlogPage() {
   }, []);
 
   useEffect(() => {
+    if (initRan) return;
+    initRan = true;
     let mounted = true;
+    
     const init = async () => {
       try { await userApi.syncPoints(); } catch { /* ignore */ }
-      try {
-        const rankings = await userApi.getRankings();
-        if (mounted) setRankingUsers(rankings.sort((a, b) => b.points - a.points).slice(0, 5).map(u => ({ ...u, rank: getRankByPoints(u.points) })));
-      } catch { /* ignore */ }
-      try {
-        const blogTags = await blogApi.getTags();
-        if (mounted) setTags(blogTags);
-      } catch { /* ignore */ }
+
+      const results = await Promise.all([
+        userApi.getRankings().catch(() => null),
+        blogApi.getTags().catch(() => null),
+        userApi.getStats().catch(() => null),
+        blogApi.getStats().catch(() => null),
+        checkInApi.getTodayCount().catch(() => null),
+        visitorApi.getStats().catch(() => null),
+        visitorApi.getRecent(10).catch(() => null),
+        checkInApi.getWeekly().catch(() => null),
+        checkInApi.getStats().catch(() => null),
+        userApi.getActiveGoals().catch(() => null),
+        notificationApi.getUnreadCount().catch(() => null),
+      ]);
+
+      if (!mounted) return;
+
+      const [rankings, blogTags, userStats, blogStats, tc,
+        visitorStats, recentVisitors, weekly, checkInStats, activeGoals] = results;
+
+      if (rankings) setRankingUsers(rankings.sort((a: any, b: any) => b.points - a.points).slice(0, 5).map((u: any) => ({ ...u, rank: getRankByPoints(u.points) })));
+      if (blogTags) setTags(blogTags as any);
+      if (userStats) setUserStats(userStats as any);
+      if (blogStats) setBlogStats(blogStats as any);
+      if (tc) setTodayCheckInCount((tc as any).todayCount);
+      if (visitorStats) setVisitorStats(visitorStats as any);
+      if (recentVisitors) setRecentVisitors(recentVisitors as any);
+      if (weekly) {
+        const w = weekly as any[];
+        if (w.length > 0) setWeeklyData(w);
+        else setWeeklyData(WEEK_DAYS.map((d) => ({ day: d, points: 0, count: 0 })));
+      }
+      if (checkInStats) {
+        const stats = checkInStats as any;
+        setStreak(stats.streak);
+        if (stats.streak >= 7) {
+          showToast({ type: 'achievement', title: '连续打卡', message: `你已经连续打卡 ${stats.streak} 天！继续保持！` });
+        }
+      }
+      if (activeGoals) setActiveGoals((activeGoals as any[]) || []);
+    };
+    
+    init();
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => { mounted = false; clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    if (currentUser) {
+      setPoints(typeof currentUser.points === 'number' ? currentUser.points : 0);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadPosts = async () => {
       try {
         const rawPosts: any = selectedCategory === 'all' ? await blogApi.getAll() : await blogApi.getByCategory(selectedCategory);
         const apiPosts = Array.isArray(rawPosts) ? rawPosts : (rawPosts?.posts || []);
@@ -179,44 +236,16 @@ export function DashboardBlogPage() {
           setPosts(bp.slice(0, 6));
         }
       }
-      try { const s = await userApi.getStats(); if (mounted) setUserStats(s); } catch { /* ignore */ }
-      try { const s = await blogApi.getStats(); if (mounted) setBlogStats(s); } catch { /* ignore */ }
-      try { const { todayCount } = await checkInApi.getTodayCount(); if (mounted) setTodayCheckInCount(todayCount); } catch { /* ignore */ }
-      try { const s = await visitorApi.getStats(); if (mounted) setVisitorStats(s); } catch { /* ignore */ }
-      try { const v = await visitorApi.getRecent(10); if (mounted) setRecentVisitors(v); } catch { /* ignore */ }
-      try {
-        const w = await checkInApi.getWeekly();
-        if (mounted && w.length > 0) setWeeklyData(w);
-        else if (mounted) {
-          setWeeklyData(WEEK_DAYS.map((d) => ({ day: d, points: 0, count: 0 })));
-        }
-      } catch { /* ignore */ }
-      try {
-        const stats = await checkInApi.getStats();
-        if (mounted) setStreak(stats.streak);
-        if (stats.streak >= 7 && mounted) {
-          showToast({ type: 'achievement', title: '连续打卡', message: `你已经连续打卡 ${stats.streak} 天！继续保持！` });
-        }
-      } catch { /* ignore */ }
-      try {
-        const goals = await userApi.getActiveGoals();
-        if (mounted) setActiveGoals(goals || []);
-      } catch { /* ignore */ }
-      try {
-        await notificationApi.getUnreadCount();
-      } catch { /* ignore */ }
-      if (currentUser && mounted) setPoints(typeof currentUser.points === 'number' ? currentUser.points : 0);
     };
-    init();
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => { mounted = false; clearInterval(timer); };
-  }, [currentUser, selectedCategory]);
+    loadPosts();
+    return () => { mounted = false; };
+  }, [selectedCategory]);
 
   useEffect(() => {
     const timer = setInterval(async () => {
       try { setUserStats(await userApi.getStats()); } catch { /* ignore */ }
       try { const { todayCount } = await checkInApi.getTodayCount(); setTodayCheckInCount(todayCount); } catch { /* ignore */ }
-    }, 15000);
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
 
@@ -303,6 +332,75 @@ export function DashboardBlogPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #050508 0%, #0a0f14 50%, #080810 100%)', position: 'relative', overflow: 'hidden' }}>
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-5px); }
+        }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.6; }
+        }
+        .leader-card {
+          transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .leader-card:hover {
+          transform: translateX(6px);
+          box-shadow: 0 6px 20px rgba(255, 215, 0, 0.2);
+        }
+        .tag-button {
+          transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          position: relative;
+          overflow: hidden;
+        }
+        .tag-button::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+          transition: left 0.5s;
+        }
+        .tag-button:hover::before {
+          left: 100%;
+        }
+        .tag-button:hover {
+          transform: scale(1.1);
+          box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+        .blog-card {
+          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          position: relative;
+        }
+        .blog-card::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #ff6b6b, #ff00aa, #00f0ff);
+          opacity: 0;
+          transition: opacity 0.3s;
+        }
+        .blog-card:hover::before {
+          opacity: 1;
+        }
+        .blog-card:hover {
+          transform: translateY(-6px) scale(1.01);
+          box-shadow: 0 12px 40px rgba(255, 107, 107, 0.2);
+        }
+        .heat-cell {
+          transition: all 0.3s ease;
+        }
+        .heat-cell:hover {
+          transform: scale(1.2);
+          box-shadow: 0 0 15px currentColor;
+        }
+      `}</style>
+
       {/* 网格背景 */}
       <div style={{ position: 'fixed', inset: 0, backgroundImage: 'linear-gradient(var(--accent-dim) 1px, transparent 1px), linear-gradient(90deg, var(--accent-dim) 1px, transparent 1px)', backgroundSize: '45px 45px', pointerEvents: 'none', zIndex: 0 }} />
 
@@ -550,44 +648,204 @@ export function DashboardBlogPage() {
           </div>
         </div>
 
-        {/* ====== 辅助面板行（三栏） ====== */}
-        <div className="panel-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+        {/* ====== 辅助面板行（三栏/两栏自适应） ====== */}
+        <div className="panel-row" style={{ display: 'grid', gridTemplateColumns: currentUser ? '1fr 1fr 1fr' : '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
 
           {/* 左：TOP排行榜 + 本周热力图 */}
-          <div style={{ ...panelStyle, padding: '18px' }}>
+          <div style={{ ...panelStyle, padding: '20px', background: 'linear-gradient(135deg, rgba(255,215,0,0.05) 0%, rgba(0,0,0,0.4) 100%)' }}>
             <div style={cornerLines('#FFD700')} /><div style={cornerLinesBR('#FFD700')} />
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#FFD700', marginBottom: '12px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>🏆 用户排行榜</div>
-            {rankingUsers.map((u, i) => (
-              <div key={i} style={{
-                display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px',
-                background: i === 0 ? 'rgba(255,215,0,0.06)' : 'transparent',
-                borderRadius: '6px', marginBottom: '4px',
-                borderLeft: i < 3 ? `3px solid ${['#FFD700','#C0C0C0','#CD7F32'][i]}` : '2px solid rgba(255,255,255,0.05)',
+            <div style={{ 
+              fontSize: '14px', 
+              fontWeight: '700', 
+              color: '#FFD700', 
+              marginBottom: '16px', 
+              fontFamily: "'Courier New', monospace", 
+              letterSpacing: '1px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px'
+            }}>
+              <span style={{ fontSize: '22px', animation: 'float 3s ease-in-out infinite' }}>🏆</span>
+              <span style={{ flex: 1 }}>用户排行榜</span>
+              <span style={{ 
+                fontSize: '10px', 
+                color: 'rgba(255,215,0,0.5)', 
+                fontWeight: '600',
+                background: 'rgba(255,215,0,0.1)',
+                padding: '3px 8px',
+                borderRadius: '12px'
               }}>
-                <span style={{ fontSize: '14px', fontWeight: 'bold', color: ['#FFD700','#C0C0C0','#CD7F32'][i] || 'rgba(255,255,255,0.4)', fontFamily: "'Courier New', monospace", width: '22px', textAlign: 'center' }}>
-                  {['🥇','🥈','🥉'][i] || (i + 1)}
-                </span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '12px', color: '#fff', fontFamily: "'Courier New', monospace" }}>{u.name}</div>
-                  <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.3)', fontFamily: "'Courier New', monospace" }}>{u.rank.nameCn}</div>
+                TOP {rankingUsers.length}
+              </span>
+            </div>
+            
+            {rankingUsers.map((u, i) => (
+              <div key={i} className="leader-card" style={{
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '12px', 
+                padding: '12px 14px',
+                background: i === 0 
+                  ? 'linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05))' 
+                  : 'rgba(255,255,255,0.02)',
+                borderRadius: '12px', 
+                marginBottom: '8px',
+                border: i < 3 
+                  ? `1px solid ${['rgba(255,215,0,0.3)','rgba(192,192,192,0.25)','rgba(205,127,50,0.25)'][i]}` 
+                  : '1px solid rgba(255,255,255,0.05)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                {i === 0 && (
+                  <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: '2px',
+                    background: 'linear-gradient(90deg, #FFD700, #FFA500)',
+                    boxShadow: '0 0 10px #FFD700'
+                  }} />
+                )}
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: i === 0 
+                    ? 'linear-gradient(135deg, #FFD700, #FFA500)'
+                    : i === 1 
+                      ? 'linear-gradient(135deg, #C0C0C0, #A9A9A9)'
+                      : i === 2 
+                        ? 'linear-gradient(135deg, #CD7F32, #B8860B)'
+                        : 'rgba(255,255,255,0.1)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  color: i < 3 ? '#000' : '#fff',
+                  fontFamily: "'Courier New', monospace",
+                  boxShadow: i < 3 ? `0 0 18px ${['rgba(255,215,0,0.5)','rgba(192,192,192,0.4)','rgba(205,127,50,0.4)'][i]}` : 'none'
+                }}>
+                  {i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}
                 </div>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#FFD700', fontFamily: "'Courier New', monospace" }}>{u.points}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ 
+                    fontSize: '14px', 
+                    color: i === 0 ? '#FFD700' : '#fff', 
+                    fontFamily: "'Courier New', monospace",
+                    fontWeight: i === 0 ? '700' : '500',
+                    marginBottom: '2px'
+                  }}>
+                    {u.name}
+                  </div>
+                  <div style={{ 
+                    fontSize: '11px', 
+                    color: 'rgba(255,255,255,0.4)', 
+                    fontFamily: "'Courier New', monospace",
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}>
+                    <span>{u.rank.icon}</span>
+                    <span>{u.rank.nameCn}</span>
+                  </div>
+                </div>
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end'
+                }}>
+                  <span style={{ 
+                    fontSize: '18px', 
+                    fontWeight: '800', 
+                    color: i === 0 ? '#FFD700' : 'rgba(255,255,255,0.7)', 
+                    fontFamily: "'Courier New', monospace",
+                    textShadow: i === 0 ? '0 0 12px rgba(255,215,0,0.5)' : 'none'
+                  }}>
+                    {u.points}
+                  </span>
+                  <span style={{ 
+                    fontSize: '10px', 
+                    color: 'rgba(255,255,255,0.3)', 
+                    fontFamily: "'Courier New', monospace" 
+                  }}>
+                    积分
+                  </span>
+                </div>
               </div>
             ))}
-            {rankingUsers.length === 0 && <div style={{ color: 'rgba(255,255,255,0.2)', textAlign: 'center', padding: '12px', fontSize: '11px', fontFamily: "'Courier New', monospace" }}>暂无数据</div>}
+            {rankingUsers.length === 0 && (
+              <div style={{ 
+                textAlign: 'center', 
+                padding: '24px 14px', 
+                fontSize: '13px', 
+                fontFamily: "'Courier New', monospace",
+                color: 'rgba(255,255,255,0.3)',
+                background: 'rgba(0,0,0,0.2)',
+                borderRadius: '12px'
+              }}>
+                <div style={{ fontSize: '28px', marginBottom: '10px', animation: 'float 3s ease-in-out infinite' }}>🎖️</div>
+                <div>暂无排名数据</div>
+                <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.2)', marginTop: '4px' }}>快去获取积分吧</div>
+              </div>
+            )}
 
             {/* 本周热力图 */}
-            <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--accent-dim)' }}>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#00f0ff', marginBottom: '10px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>🔥 本周热力图</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', textAlign: 'center' }}>
+            <div style={{ marginTop: '18px', paddingTop: '18px', borderTop: '1px solid rgba(255,215,0,0.1)' }}>
+              <div style={{ 
+                fontSize: '13px', 
+                fontWeight: '700', 
+                color: '#00f0ff', 
+                marginBottom: '14px', 
+                fontFamily: "'Courier New', monospace", 
+                letterSpacing: '1px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <span style={{ fontSize: '18px' }}>🔥</span>
+                <span>本周热力图</span>
+              </div>
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(7, 1fr)', 
+                gap: '6px', 
+                textAlign: 'center',
+                background: 'rgba(0,0,0,0.3)',
+                padding: '14px',
+                borderRadius: '12px'
+              }}>
                 {weeklyData.map((d, i) => (
-                  <div key={i}>
-                    <div style={{ fontSize: '9px', color: 'var(--matrix-green-dim)', marginBottom: '4px', fontFamily: "'Courier New', monospace" }}>{d.day}</div>
-                    <div style={{ background: getHeatColor(d.points), borderRadius: '3px', height: '28px', transition: 'all 0.2s' }}
-                      onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.12)'; e.currentTarget.style.boxShadow = `0 0 12px ${getHeatColor(d.points)}`; }}
-                      onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
-                    />
-                    <div style={{ fontSize: '8px', color: 'rgba(255,255,255,0.4)', fontFamily: "'Courier New', monospace", marginTop: '2px' }}>+{d.points}</div>
+                  <div key={i} style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}>
+                    <div style={{ 
+                      fontSize: '11px', 
+                      color: 'var(--matrix-green-dim)', 
+                      fontFamily: "'Courier New', monospace",
+                      fontWeight: '600'
+                    }}>
+                      {d.day}
+                    </div>
+                    <div className="heat-cell" style={{ 
+                      background: getHeatColor(d.points), 
+                      borderRadius: '8px', 
+                      height: '36px',
+                      width: '100%',
+                      boxShadow: d.points > 0 ? `0 0 10px ${getHeatColor(d.points)}` : 'none'
+                    }} />
+                    <div style={{ 
+                      fontSize: '10px', 
+                      color: d.points > 0 ? '#FFD700' : 'rgba(255,255,255,0.3)', 
+                      fontFamily: "'Courier New', monospace",
+                      fontWeight: d.points > 0 ? '700' : '400'
+                    }}>
+                      +{d.points}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -624,33 +882,111 @@ export function DashboardBlogPage() {
           )}
 
           {/* 右：热门标签 + 数据统计 */}
-          <div style={{ ...panelStyle, padding: '18px' }}>
+          <div style={{ ...panelStyle, padding: '20px', background: 'linear-gradient(135deg, rgba(255,107,107,0.05) 0%, rgba(0,0,0,0.4) 100%)' }}>
             <div style={cornerLines('#ff6b6b')} /><div style={cornerLinesBR('#ff6b6b')} />
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#ff6b6b', marginBottom: '12px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>🏷️ 热门标签</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
+            <div style={{ 
+              fontSize: '14px', 
+              fontWeight: '700', 
+              color: '#ff6b6b', 
+              marginBottom: '16px', 
+              fontFamily: "'Courier New', monospace", 
+              letterSpacing: '1px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px'
+            }}>
+              <span style={{ fontSize: '22px', animation: 'float 3s ease-in-out infinite' }}>🏷️</span>
+              <span style={{ flex: 1 }}>热门标签</span>
+              <span style={{ 
+                fontSize: '10px', 
+                color: 'rgba(255,107,107,0.5)', 
+                fontWeight: '600',
+                background: 'rgba(255,107,107,0.1)',
+                padding: '3px 8px',
+                borderRadius: '12px'
+              }}>
+                {tags.length} 个
+              </span>
+            </div>
+            <div style={{ 
+              display: 'flex', 
+              flexWrap: 'wrap', 
+              gap: '8px', 
+              marginBottom: '18px',
+              background: 'rgba(0,0,0,0.2)',
+              padding: '14px',
+              borderRadius: '12px'
+            }}>
               {tags.map(tag => {
                 const maxCount = Math.max(...tags.map(t => t.count), 1);
-                const fs = Math.max(10, Math.min(14, 10 + (tag.count / maxCount) * 4));
-                const op = 0.5 + (tag.count / maxCount) * 0.5;
+                const fs = Math.max(11, Math.min(15, 11 + (tag.count / maxCount) * 4));
+                const op = 0.6 + (tag.count / maxCount) * 0.4;
                 const isS = selectedTag === tag.name;
+                const colors = ['#ff6b6b', '#00f0ff', '#00ff88', '#ffd93d', '#ff00aa', '#aa00ff'];
+                const tagColor = colors[tags.indexOf(tag) % colors.length];
                 return (
-                  <button key={tag.name} onClick={() => setSelectedTag(isS ? null : tag.name)}
+                  <button 
+                    key={tag.name} 
+                    onClick={() => setSelectedTag(isS ? null : tag.name)}
+                    className="tag-button"
                     style={{
-                      fontSize: `${fs}px`, padding: '4px 12px', borderRadius: '12px',
-                      border: `1.5px solid ${isS ? '#ff6b6b' : 'rgba(255,255,255,0.06)'}`,
-                      background: isS ? 'rgba(255,107,107,0.15)' : 'rgba(255,255,255,0.03)',
-                      color: isS ? '#ff6b6b' : `rgba(255,255,255,${op})`,
-                      cursor: 'pointer', transition: 'all 0.2s', fontFamily: "'Courier New', monospace", fontWeight: isS ? '700' : '500',
+                      fontSize: `${fs}px`, 
+                      padding: '6px 14px', 
+                      borderRadius: '16px',
+                      border: `2px solid ${isS ? tagColor : 'rgba(255,255,255,0.08)'}`,
+                      background: isS 
+                        ? `linear-gradient(135deg, ${tagColor}20, ${tagColor}08)` 
+                        : 'rgba(255,255,255,0.03)',
+                      color: isS ? tagColor : `rgba(255,255,255,${op})`,
+                      cursor: 'pointer', 
+                      fontFamily: "'Courier New', monospace", 
+                      fontWeight: isS ? '700' : '600',
+                      boxShadow: isS ? `0 0 20px ${tagColor}33` : 'none'
                     }}>
-                    {tag.name}<span style={{ fontSize: '9px', marginLeft: '2px', opacity: 0.5 }}>{tag.count}</span>
+                    #{tag.name}
+                    <span style={{ 
+                      fontSize: '10px', 
+                      marginLeft: '6px', 
+                      opacity: 0.6,
+                      background: 'rgba(0,0,0,0.3)',
+                      padding: '2px 6px',
+                      borderRadius: '8px'
+                    }}>
+                      {tag.count}
+                    </span>
                   </button>
                 );
               })}
-              {tags.length === 0 && <div style={{ color: 'rgba(255,255,255,0.2)', fontSize: '11px', fontFamily: "'Courier New', monospace" }}>暂无标签</div>}
+              {tags.length === 0 && (
+                <div style={{ 
+                  textAlign: 'center', 
+                  padding: '20px', 
+                  fontSize: '12px', 
+                  fontFamily: "'Courier New', monospace",
+                  color: 'rgba(255,255,255,0.3)',
+                  width: '100%'
+                }}>
+                  <div style={{ fontSize: '24px', marginBottom: '8px' }}>📌</div>
+                  <div>暂无标签</div>
+                </div>
+              )}
             </div>
 
-            <div style={{ borderTop: '1px solid var(--accent-dim)', paddingTop: '14px' }}>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#00f0ff', marginBottom: '12px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>📈 数据统计</div>
+            <div style={{ borderTop: '1px solid rgba(255,107,107,0.1)', paddingTop: '16px' }}>
+              <div style={{ 
+                fontSize: '13px', 
+                fontWeight: '700', 
+                color: '#00f0ff', 
+                marginBottom: '14px', 
+                fontFamily: "'Courier New', monospace", 
+                letterSpacing: '1px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <span style={{ fontSize: '18px' }}>📈</span>
+                <span>数据统计</span>
+              </div>
               {[
                 ...(currentUser ? [
                   { l: '总积分', v: points, c: '#FFD700' },
@@ -659,13 +995,35 @@ export function DashboardBlogPage() {
                 { l: '博客总数', v: blogStats.totalPosts || posts.length, c: '#ff6b6b' },
               ].map((it, i) => (
                 <div key={i} style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  paddingBottom: i < 2 ? '10px' : '0',
-                  borderBottom: i < 2 ? '1px solid var(--accent-dim)' : 'none',
-                  marginBottom: i < 2 ? '10px' : '0',
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center',
+                  padding: '12px 14px',
+                  background: i === 0 
+                    ? 'rgba(255,215,0,0.05)' 
+                    : 'rgba(255,255,255,0.02)',
+                  borderRadius: '10px',
+                  marginBottom: '8px',
+                  border: `1px solid ${it.c}15`,
+                  transition: 'all 0.3s ease'
                 }}>
-                  <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.45)', fontFamily: "'Courier New', monospace" }}>{it.l}</span>
-                  <span style={{ fontSize: '15px', fontWeight: '800', color: it.c, fontFamily: "'Courier New', monospace" }}>{it.v}</span>
+                  <span style={{ 
+                    fontSize: '12px', 
+                    color: 'rgba(255,255,255,0.6)', 
+                    fontFamily: "'Courier New', monospace",
+                    fontWeight: '500'
+                  }}>
+                    {it.l}
+                  </span>
+                  <span style={{ 
+                    fontSize: '18px', 
+                    fontWeight: '800', 
+                    color: it.c, 
+                    fontFamily: "'Courier New', monospace",
+                    textShadow: `0 0 10px ${it.c}50`
+                  }}>
+                    {it.v}
+                  </span>
                 </div>
               ))}
             </div>
@@ -675,89 +1033,228 @@ export function DashboardBlogPage() {
         {/* ====== 底部博客列表 ====== */}
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '4px', height: '20px', background: '#ff6b6b', borderRadius: '2px', boxShadow: '0 0 10px rgba(255,107,107,0.5)' }} />
-              <h2 style={{ fontSize: '18px', fontWeight: '700', color: '#fff', margin: 0, fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>📝 最新博客</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ 
+                width: '4px', 
+                height: '24px', 
+                background: 'linear-gradient(180deg, #ff6b6b, #ff00aa)',
+                borderRadius: '2px', 
+                boxShadow: '0 0 15px rgba(255,107,107,0.5)',
+                animation: 'pulse 2s ease-in-out infinite'
+              }} />
+              <h2 style={{ 
+                fontSize: '20px', 
+                fontWeight: '700', 
+                color: '#fff', 
+                margin: 0, 
+                fontFamily: "'Courier New', monospace", 
+                letterSpacing: '1px' 
+              }}>
+                📝 最新博客
+              </h2>
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>
               {currentUser && (
                 <button onClick={() => navigate('/blog/new')}
                   style={{
-                    padding: '9px 20px', borderRadius: '16px', border: '1.5px solid #ff6b6b',
-                    background: 'linear-gradient(135deg, #ff6b6b, #ff4444)', color: '#fff', fontSize: '12px',
-                    fontWeight: '700', cursor: 'pointer', boxShadow: '0 3px 14px rgba(255,107,107,0.3)',
-                    transition: 'all 0.25s', fontFamily: "'Courier New', monospace", display: 'flex', alignItems: 'center', gap: '6px',
+                    padding: '10px 22px', 
+                    borderRadius: '16px', 
+                    border: '2px solid #ff6b6b',
+                    background: 'linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,68,68,0.1))', 
+                    color: '#ff6b6b', 
+                    fontSize: '13px',
+                    fontWeight: '700', 
+                    cursor: 'pointer', 
+                    boxShadow: '0 4px 16px rgba(255,107,107,0.2)',
+                    transition: 'all 0.3s ease',
+                    fontFamily: "'Courier New', monospace", 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: '6px',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.boxShadow = '0 5px 22px rgba(255,107,107,0.45)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 3px 14px rgba(255,107,107,0.3)'; }}
+                  onMouseEnter={e => { 
+                    e.currentTarget.style.transform = 'scale(1.05)'; 
+                    e.currentTarget.style.boxShadow = '0 6px 24px rgba(255,107,107,0.4)';
+                    e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255,107,107,0.3), rgba(255,68,68,0.2))';
+                  }}
+                  onMouseLeave={e => { 
+                    e.currentTarget.style.transform = 'scale(1)'; 
+                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(255,107,107,0.2)';
+                    e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,68,68,0.1))';
+                  }}
                 >✏️ 写文章</button>
               )}
               <button onClick={() => navigate('/blog/posts')}
                 style={{
-                  padding: '9px 18px', borderRadius: '16px', border: '1.5px solid rgba(0,240,255,0.25)',
-                  background: 'rgba(0,240,255,0.06)', color: '#00f0ff', fontSize: '12px', fontWeight: '600',
-                  cursor: 'pointer', fontFamily: "'Courier New', monospace", transition: 'all 0.25s',
+                  padding: '10px 20px', 
+                  borderRadius: '16px', 
+                  border: '2px solid rgba(0,240,255,0.3)',
+                  background: 'linear-gradient(135deg, rgba(0,240,255,0.08), rgba(0,240,255,0.03))', 
+                  color: '#00f0ff', 
+                  fontSize: '13px', 
+                  fontWeight: '600',
+                  cursor: 'pointer', 
+                  fontFamily: "'Courier New', monospace", 
+                  transition: 'all 0.3s ease',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.boxShadow = '0 3px 14px rgba(0,240,255,0.15)'; }}
-                onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = 'none'; }}
+                onMouseEnter={e => { 
+                  e.currentTarget.style.transform = 'scale(1.05)'; 
+                  e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,240,255,0.15)';
+                  e.currentTarget.style.background = 'linear-gradient(135deg, rgba(0,240,255,0.15), rgba(0,240,255,0.08))';
+                }}
+                onMouseLeave={e => { 
+                  e.currentTarget.style.transform = 'scale(1)'; 
+                  e.currentTarget.style.boxShadow = 'none';
+                  e.currentTarget.style.background = 'linear-gradient(135deg, rgba(0,240,255,0.08), rgba(0,240,255,0.03))';
+                }}
               >查看全部 →</button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '18px', flexWrap: 'wrap' }}>
             {CATEGORIES.map(cat => (
               <button key={cat.id} onClick={() => setSelectedCategory(cat.id)}
                 style={{
-                  padding: '5px 14px', borderRadius: '14px',
+                  padding: '6px 16px', 
+                  borderRadius: '16px',
                   border: `2px solid ${selectedCategory === cat.id ? cat.color : 'rgba(255,255,255,0.08)'}`,
-                  background: selectedCategory === cat.id ? `${cat.color}12` : 'rgba(255,255,255,0.03)',
+                  background: selectedCategory === cat.id 
+                    ? `linear-gradient(135deg, ${cat.color}20, ${cat.color}08)` 
+                    : 'rgba(255,255,255,0.03)',
                   color: selectedCategory === cat.id ? cat.color : 'rgba(255,255,255,0.6)',
-                  fontSize: '11px', cursor: 'pointer', transition: 'all 0.2s',
-                  fontFamily: "'Courier New', monospace", fontWeight: selectedCategory === cat.id ? '700' : '500',
-                }}>{cat.name}</button>
+                  fontSize: '12px', 
+                  cursor: 'pointer', 
+                  transition: 'all 0.3s ease',
+                  fontFamily: "'Courier New', monospace", 
+                  fontWeight: selectedCategory === cat.id ? '700' : '500',
+                  boxShadow: selectedCategory === cat.id ? `0 0 20px ${cat.color}33` : 'none'
+                }}>
+                {cat.name}
+              </button>
             ))}
           </div>
 
-          <div className="blog-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-            {posts.slice(0, 6).map((post, idx) => (
-              <div key={post.id || idx} style={{ ...panelStyle, padding: '18px', cursor: 'pointer', borderLeft: `3px solid ${CATEGORIES.find(c => c.id === post.category)?.color || 'var(--matrix-green)'}` }}
-                onClick={() => navigate(`/blog/${post.slug}`)}
-                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = `0 10px 28px ${CATEGORIES.find(c => c.id === post.category)?.color || 'var(--matrix-green)'}22`; }}
-                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-              >
-                <div style={{ display: 'flex', gap: '12px', marginBottom: '10px' }}>
-                  <div style={{
-                    width: '56px', height: '56px', borderRadius: '10px', flexShrink: 0,
-                    background: `linear-gradient(135deg, ${CATEGORIES.find(c => c.id === post.category)?.color || 'var(--matrix-green)'}18, transparent)`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px',
-                    border: `1px solid ${CATEGORIES.find(c => c.id === post.category)?.color || 'var(--matrix-green)'}30`,
-                  }}>📄</div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#fff', fontFamily: "'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{post.title}</div>
-                    <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', fontFamily: "'Courier New', monospace", marginTop: '4px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.5 }}>
-                      {post.excerpt || post.content}
+          <div className="blog-grid" style={{ display: 'grid', gridTemplateColumns: posts.length >= 3 ? 'repeat(3, 1fr)' : posts.length === 2 ? 'repeat(2, 1fr)' : '1fr', gap: '18px' }}>
+            {posts.slice(0, 6).map((post, idx) => {
+              const cardColor = CATEGORIES.find(c => c.id === post.category)?.color || 'var(--matrix-green)';
+              return (
+                <div 
+                  key={post.id || idx} 
+                  className="blog-card"
+                  style={{ 
+                    ...panelStyle, 
+                    padding: '20px',
+                    borderLeft: `4px solid ${cardColor}`,
+                    background: `linear-gradient(135deg, ${cardColor}08 0%, rgba(10,10,16,0.88) 100%)`
+                  }}
+                  onClick={() => navigate(`/blog/${post.slug}`)}
+                >
+                  <div style={{ display: 'flex', gap: '14px', marginBottom: '14px' }}>
+                    <div style={{
+                      width: '64px', 
+                      height: '64px', 
+                      borderRadius: '12px', 
+                      flexShrink: 0,
+                      background: `linear-gradient(135deg, ${cardColor}20, ${cardColor}08)`,
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      fontSize: '24px',
+                      border: `2px solid ${cardColor}30`,
+                      boxShadow: `0 0 20px ${cardColor}15`
+                    }}>
+                      📄
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '9px', color: 'rgba(255,255,255,0.3)', fontFamily: "'Courier New', monospace", marginTop: '6px' }}>
-                      <span>{post.author}</span>
-                      <span>👁️ {post.views}</span>
-                      <span>❤️ {post.likes}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ 
+                        fontSize: '15px', 
+                        fontWeight: '700', 
+                        color: '#fff', 
+                        fontFamily: "'Courier New', monospace", 
+                        overflow: 'hidden', 
+                        textOverflow: 'ellipsis', 
+                        whiteSpace: 'nowrap',
+                        marginBottom: '6px'
+                      }}>
+                        {post.title}
+                      </div>
+                      <div style={{ 
+                        fontSize: '11px', 
+                        color: 'rgba(255,255,255,0.5)', 
+                        fontFamily: "'Courier New', monospace", 
+                        marginTop: '4px', 
+                        display: '-webkit-box', 
+                        WebkitLineClamp: 2, 
+                        WebkitBoxOrient: 'vertical', 
+                        overflow: 'hidden', 
+                        lineHeight: 1.6
+                      }}>
+                        {post.excerpt || post.content}
+                      </div>
                     </div>
                   </div>
+                  
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center', 
+                    fontSize: '10px', 
+                    color: 'rgba(255,255,255,0.4)', 
+                    fontFamily: "'Courier New', monospace",
+                    paddingTop: '12px',
+                    borderTop: '1px solid rgba(255,255,255,0.06)'
+                  }}>
+                    <span style={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: '6px',
+                      fontWeight: '500'
+                    }}>
+                      ✍️ {post.author}
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        👁️ {post.views}
+                      </span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        ❤️ {post.likes}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  {post.tags && post.tags.length > 0 && (
+                    <div style={{ 
+                      display: 'flex', 
+                      gap: '6px', 
+                      paddingTop: '12px', 
+                      borderTop: '1px solid rgba(255,255,255,0.06)',
+                      flexWrap: 'wrap',
+                      marginTop: '12px'
+                    }}>
+                      {post.tags.slice(0, 3).map(tag => (
+                        <span key={tag} style={{
+                          padding: '3px 10px',
+                          borderRadius: '10px',
+                          fontSize: '10px',
+                          background: `${cardColor}18`,
+                          color: cardColor,
+                          fontFamily: "'Courier New', monospace",
+                          fontWeight: '600',
+                          border: `1px solid ${cardColor}30`
+                        }}>
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {post.tags && post.tags.length > 0 && (
-                  <div style={{ display: 'flex', gap: '5px', paddingTop: '10px', borderTop: '1px solid var(--accent-dim)', flexWrap: 'wrap' }}>
-                    {post.tags.slice(0, 2).map(tag => (
-                      <span key={tag} style={{ padding: '2px 8px', borderRadius: '8px', background: 'var(--accent-dim)', fontSize: '9px', color: 'var(--matrix-green-dim)', fontFamily: "'Courier New', monospace", border: '1px solid var(--matrix-green-dim)' }}>#{tag}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* ====== 社区动态 + 内容推荐 ====== */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginTop: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px', marginTop: '24px' }}>
           <SmartSuggestions />
         </div>
 

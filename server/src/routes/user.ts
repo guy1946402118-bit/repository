@@ -23,10 +23,18 @@ setInterval(() => {
   });
 }, 10000);
 
+const lastHeartbeat = new Map<string, number>();
+
 router.post('/heartbeat', authenticate, async (req: AuthRequest, res) => {
   const userId = req.userId;
   if (userId) {
-    onlineUsers.set(userId, { userId, lastActive: Date.now() });
+    const now = Date.now();
+    const last = lastHeartbeat.get(userId) || 0;
+    if (now - last < 30000) {
+      return res.json({ success: true, throttled: true });
+    }
+    lastHeartbeat.set(userId, now);
+    onlineUsers.set(userId, { userId, lastActive: now });
     res.json({ success: true });
   } else {
     res.status(401).json({ error: 'Unauthorized' });

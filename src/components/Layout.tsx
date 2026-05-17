@@ -1,7 +1,8 @@
-﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { NotificationCenter, useNotificationCenter } from './NotificationCenter';
+import { MatrixRain } from './MatrixRain';
 
 interface LayoutProps {
   children: ReactNode;
@@ -692,6 +693,7 @@ export function Layout({ children, currentUser: propUser }: LayoutProps) {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', width: '100%', overflowX: 'hidden', boxSizing: 'border-box' }}>
+      <MatrixRain intensity={0.4} />
       {isDesktop && <DesktopSidebar navItems={visibleNavs} onNavigate={(p) => navigate(p)} onToggle={handleToggle} collapsed={collapsed} />}
       {isTablet && <TabletHeader navItems={visibleNavs} onNavigate={(p) => navigate(p)} />}
       <main style={{ 
@@ -704,11 +706,15 @@ export function Layout({ children, currentUser: propUser }: LayoutProps) {
         boxSizing: 'border-box',
         transition: 'margin-left 0.25s ease',
         overflow: 'auto',
+        position: 'relative',
+        zIndex: 10,
       }}>
         <div className="page-enter" style={{ maxWidth: '1400px', margin: isDesktop ? '0' : '0 auto', width: '100%', boxSizing: 'border-box', position: 'relative' }}>
-          <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 50, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <NotificationCenter {...nc} />
-          </div>
+          {currentUser && (
+            <div style={{ position: 'absolute', top: 0, right: 0, zIndex: 40, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <NotificationCenter {...nc} />
+            </div>
+          )}
           {children}
         </div>
       </main>

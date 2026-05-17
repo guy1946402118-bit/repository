@@ -1,47 +1,23 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
-  optimizeDeps: {
-    enabled: false,
-  },
-  experimental: {
-    optimizeDeps: {
-      enabled: false,
-    },
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    watch: {
-      ignored: ['**/MetaGPT/**', '**/pentagi/**', '**/node_modules/**'],
-    },
-    fs: {
-      allow: ['.', 'src', 'public'],
-      deny: ['MetaGPT', 'pentagi', '.trae'],
-    },
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-      },
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router')) {
-            return 'react-vendor';
-          }
-        },
-      },
-    },
-  },
-  plugins: [
-    react(),
-    VitePWA({
+function forceReloadPlugin(): Plugin {
+  return {
+    name: 'force-reload',
+    configureServer(server) {
+      setTimeout(() => {
+        server.ws.send({ type: 'full-reload' });
+      }, 1500);
+    }
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const plugins: Plugin[] = [forceReloadPlugin(), react()];
+
+  if (mode === 'production') {
+    plugins.push(VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
@@ -87,6 +63,46 @@ export default defineConfig({
           }
         ]
       }
-    })
-  ],
+    }));
+  }
+
+  return {
+    optimizeDeps: {
+      enabled: false,
+    },
+    experimental: {
+      optimizeDeps: {
+        enabled: false,
+      },
+    },
+    server: {
+      host: '0.0.0.0',
+      port: 5173,
+      watch: {
+        ignored: ['**/MetaGPT/**', '**/pentagi/**', '**/node_modules/**'],
+      },
+      fs: {
+        allow: ['.', 'src', 'public'],
+        deny: ['MetaGPT', 'pentagi', '.trae'],
+      },
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router')) {
+              return 'react-vendor';
+            }
+          },
+        },
+      },
+    },
+    plugins,
+  };
 })

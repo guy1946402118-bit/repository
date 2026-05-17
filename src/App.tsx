@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useUserStore } from './stores/userStore';
 import { Layout } from './components/Layout';
@@ -48,8 +48,12 @@ function App() {
   const [initialized, setInitialized] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const hasInitializedRef = useRef(false);
 
   useEffect(() => {
+    if (hasInitializedRef.current) return;
+    hasInitializedRef.current = true;
+    
     const timer = setTimeout(() => {
       if (!initialized) {
         setInitError('初始化超时，请刷新页面');
