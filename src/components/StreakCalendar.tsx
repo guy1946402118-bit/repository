@@ -13,11 +13,11 @@ interface StreakCalendarProps {
 }
 
 const LEVEL_COLORS = [
-  { min: 0, color: '#1a1a1a', label: 'No activity' },
-  { min: 1, color: '#0e3d22', label: '1-2 check-ins' },
-  { min: 3, color: '#145a2d', label: '3-4 check-ins' },
-  { min: 5, color: '#1a7839', label: '5-6 check-ins' },
-  { min: 7, color: '#22883f', label: '7+ check-ins' },
+  { min: 0, color: '#1a1a1a', label: '无活动' },
+  { min: 1, color: '#0e3d22', label: '1-2次' },
+  { min: 3, color: '#145a2d', label: '3-4次' },
+  { min: 5, color: '#1a7839', label: '5-6次' },
+  { min: 7, color: '#22883f', label: '7次以上' },
 ];
 
 export function StreakCalendar({ data = [], streak = 0, onDateClick }: StreakCalendarProps) {
@@ -152,7 +152,7 @@ export function StreakCalendar({ data = [], streak = 0, onDateClick }: StreakCal
           onMouseEnter={() => setHoveredDate(hoveredDate)}
           style={{
             position: 'absolute',
-            background: 'rgba(10, 10, 10, 0.95)',
+            background: 'rgba(10, 10, 10, 0.78)',
             border: '1px solid var(--border-accent)',
             borderRadius: '6px',
             padding: '12px',

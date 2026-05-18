@@ -32,7 +32,7 @@ export function PushPage() {
     loadTodayCheckIns();
     getTotalPoints().then(setTotalPoints);
     setConfig(loadSettings(currentUser.id));
-  }, [currentUser]);
+  }, []);
 
   const update = (updates: Partial<PushConfig>) => {
     setConfig(prev => ({ ...prev, ...updates }));
@@ -118,7 +118,7 @@ export function PushPage() {
 
         {config.pushType === 'wechat' && (
           <div style={{ marginBottom: '14px' }}>
-            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginBottom: '6px' }}>Webhook</div>
+            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginBottom: '6px' }}>Webhook 地址</div>
             <input value={config.wechatWebhook || ''} onChange={e => update({ wechatWebhook: e.target.value })} placeholder="https://qyapi.weixin.qq.com/..." style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.3)', color: '#fff', fontSize: '13px', boxSizing: 'border-box' }} />
           </div>
         )}

@@ -18,6 +18,7 @@ import goalRouter from './routes/goal.js';
 import skillRouter from './routes/skills.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import knowledgeRouter from './routes/knowledge.js';
+import quoteRouter from './routes/quote.js';
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -29,8 +30,72 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const app = express();
 const prisma = new PrismaClient();
 
+function color(code: number): string {
+  if (code < 300) return '\x1b[32m';
+  if (code < 400) return '\x1b[33m';
+  return '\x1b[31m';
+}
+function methodColor(m: string): string {
+  if (m === 'GET') return '\x1b[36m';
+  if (m === 'POST') return '\x1b[34m';
+  if (m === 'PUT') return '\x1b[33m';
+  if (m === 'DELETE') return '\x1b[31m';
+  return '\x1b[35m';
+}
+function dim(s: string): string { return `\x1b[2m${s}\x1b[22m`; }
+function bold(s: string): string { return `\x1b[1m${s}\x1b[22m`; }
+function R(): string { return '\x1b[0m'; }
+
 app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} ${req.method} ${req.path}`);
+  const start = Date.now();
+  const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const method = req.method.padEnd(7);
+  const path = req.path;
+  const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim()
+    || (req.headers['x-real-ip'] as string)
+    || req.socket?.remoteAddress
+    || '-';
+  const ua = (req.headers['user-agent'] as string) || '';
+
+  let bodySummary = '';
+  if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body) {
+    try {
+      const bodyStr = JSON.stringify(req.body);
+      bodySummary = bodyStr.length > 120 ? bodyStr.slice(0, 117) + '...' : bodyStr;
+    } catch { bodySummary = '(unparseable)'; }
+  }
+
+  let userInfo = '';
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    try {
+      const jwt = require('jsonwebtoken');
+      const decoded = jwt.verify(authHeader.substring(7), process.env.JWT_SECRET || 'your-secret-key');
+      if (decoded.userId) userInfo = dim(` user=${decoded.userId}`);
+      else if (decoded.adminId) userInfo = dim(` admin=${decoded.adminId}`);
+    } catch { /* invalid token */ }
+  }
+
+  const browser = ua.includes('Chrome') ? 'Chrome' : ua.includes('Firefox') ? 'Firefox' : ua.includes('Safari') ? 'Safari' : '';
+
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    const statusColor = color(res.statusCode);
+    const mColor = methodColor(req.method);
+    const slowMarker = ms > 1000 ? bold('\x1b[31m ⚠ SLOW') : '';
+    const icon = res.statusCode < 300 ? '✓' : res.statusCode < 400 ? '↪' : '✗';
+
+    console.log(
+      `${dim(ts)} ${mColor}${method}${R()} ${bold(path)}${R()} ` +
+      `${statusColor}${res.statusCode}${R()} ${dim(String(ms).padStart(5) + 'ms')}` +
+      `${slowMarker}${R()} ` +
+      `${dim(ip)}${userInfo}` +
+      (bodySummary ? ` ${dim('body=' + bodySummary)}` : '') +
+      (browser ? ` ${dim('[' + browser + ']')}` : '') +
+      ` ${icon}`
+    );
+  });
+
   next();
 });
 const PORT = process.env.PORT || 3000;
@@ -63,6 +128,7 @@ app.use('/api/follows', followRouter);
 app.use('/api/goals', goalRouter);
 app.use('/api/skills', skillRouter);
 app.use('/api/knowledge', knowledgeRouter);
+app.use('/api/quotes', quoteRouter);
 
 app.use(async (req, res, next) => {
   if (req.path.startsWith('/api/visitors')) {
@@ -134,7 +200,25 @@ app.post('/test-login', async (req, res) => {
 app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log('\n╔══════════════════════════════════════════════════╗');
+  console.log(`║  🚀 GrowthDashboard API Server                  ║`);
+  console.log(`║  ${new Date().toISOString().replace('T', ' ').slice(0, 19).padEnd(46)}║`);
+  console.log('╠══════════════════════════════════════════════════╣');
+  console.log(`║  🔗 Local:   http://localhost:${String(PORT).padEnd(28)}║`);
+  console.log(`║  🔗 Health:  http://localhost:${PORT}/api/health${''.padEnd(19)}║`);
+  console.log(`║  📦 Env:     ${process.env.NODE_ENV || 'development'.padEnd(35)}║`);
+  console.log(`║  🗄️  DB:      Prisma (SQLite)${''.padEnd(29)}║`);
+  console.log('╠══════════════════════════════════════════════════╣');
+  console.log('║  Endpoints:                                       ║');
+  console.log('║    POST /api/auth/login          用户登录        ║');
+  console.log('║    GET  /api/users/me             当前用户        ║');
+  console.log('║    POST /api/checkins             打卡记录        ║');
+  console.log('║    GET  /api/notes                 笔记管理        ║');
+  console.log('║    GET  /api/blog                  博客文章        ║');
+  console.log('║    GET  /api/goals                 目标管理        ║');
+  console.log('║    GET  /api/rewards               积分商城        ║');
+  console.log('║    GET  /api/knowledge              知识图谱        ║');
+  console.log('╚══════════════════════════════════════════════════╝\n');
 });
 
 process.on('SIGINT', async () => {

@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useState, useEffect, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
@@ -32,7 +32,7 @@ export function LoginPage() {
     if (currentUser) {
       navigate('/', { replace: true });
     }
-  }, [currentUser, navigate]);
+  }, []);
 
   useEffect(() => {
     let index = 0;

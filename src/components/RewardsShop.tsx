@@ -13,17 +13,17 @@ interface ShopItem {
 }
 
 const RARITY_CONFIG = {
-  common: { color: '#888', bg: 'rgba(136,136,136,0.1)', border: 'rgba(136,136,136,0.3)', label: 'COMMON' },
-  rare: { color: '#4a90d9', bg: 'rgba(74,144,217,0.1)', border: 'rgba(74,144,217,0.3)', label: 'RARE' },
-  epic: { color: '#9b59b6', bg: 'rgba(155,89,182,0.1)', border: 'rgba(155,89,182,0.3)', label: 'EPIC' },
-  legendary: { color: '#f39c12', bg: 'rgba(243,156,18,0.15)', border: 'rgba(243,156,18,0.4)', label: 'LEGENDARY' },
+  common: { color: '#888', bg: 'rgba(136,136,136,0.1)', border: 'rgba(136,136,136,0.3)', label: '普通' },
+  rare: { color: '#4a90d9', bg: 'rgba(74,144,217,0.1)', border: 'rgba(74,144,217,0.3)', label: '稀有' },
+  epic: { color: '#9b59b6', bg: 'rgba(155,89,182,0.1)', border: 'rgba(155,89,182,0.3)', label: '史诗' },
+  legendary: { color: '#f39c12', bg: 'rgba(243,156,18,0.15)', border: 'rgba(243,156,18,0.4)', label: '传说' },
 };
 
 const INITIAL_ITEMS: ShopItem[] = [
   {
     id: 'theme-cyan',
-    name: 'Cyan Neon Theme',
-    description: 'Unlock cyan neon color scheme for UI elements',
+    name: '青霓主题',
+    description: '解锁青色霓虹配色方案，点亮界面元素',
     icon: '🎨',
     price: 1000,
     category: 'theme',
@@ -32,8 +32,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'theme-purple',
-    name: 'Purple Galaxy Theme',
-    description: 'Deep space purple gradient theme with stars effect',
+    name: '紫银河主题',
+    description: '深邃星空紫渐变主题，附带星光特效',
     icon: '🌌',
     price: 1500,
     category: 'theme',
@@ -42,8 +42,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'theme-golden',
-    name: 'Golden Royale Theme',
-    description: 'Luxurious gold and black premium theme',
+    name: '黄金 Royale 主题',
+    description: '奢华黑金配色高级主题',
     icon: '👑',
     price: 3000,
     category: 'theme',
@@ -52,8 +52,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'frame-crown',
-    name: 'Royal Crown Frame',
-    description: 'Golden crown avatar frame showing your status',
+    name: '皇家皇冠边框',
+    description: '金色皇冠头像边框，彰显尊贵身份',
     icon: '👑',
     price: 2000,
     category: 'avatar',
@@ -62,8 +62,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'frame-dragon',
-    name: 'Dragon Fire Frame',
-    description: 'Animated dragon fire surrounding your avatar',
+    name: '龙焰边框',
+    description: '动态龙焰环绕头像，霸气十足',
     icon: '🐉',
     price: 2500,
     category: 'avatar',
@@ -72,8 +72,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'frame-rainbow',
-    name: 'Rainbow Aura Frame',
-    description: 'Colorful rainbow glow around your profile picture',
+    name: '彩虹光环边框',
+    description: '绚丽彩虹光晕环绕头像，个性十足',
     icon: '🌈',
     price: 1800,
     category: 'avatar',
@@ -82,8 +82,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'sound-chime',
-    name: 'Zen Chime Sound',
-    description: 'Peaceful chime sound for notifications',
+    name: '禅意风铃',
+    description: '宁静悠扬的风铃通知音效',
     icon: '🔔',
     price: 500,
     category: 'sound',
@@ -92,8 +92,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'sound-fantasy',
-    name: 'Fantasy Magic Sound',
-    description: 'Magical sparkle sound effects',
+    name: '幻想魔法音效',
+    description: '魔法星光闪烁音效',
     icon: '✨',
     price: 800,
     category: 'sound',
@@ -102,8 +102,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'sound-epic',
-    name: 'Epic Victory Fanfare',
-    description: 'Triumphant orchestral victory music',
+    name: '史诗胜利号角',
+    description: '恢弘管弦乐胜利凯歌',
     icon: '🎺',
     price: 1200,
     category: 'sound',
@@ -112,8 +112,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'effect-confetti',
-    name: 'Confetti Explosion',
-    description: 'Colorful confetti burst on every achievement',
+    name: '彩带绽放',
+    description: '每次成就解锁时绽放彩色纸屑',
     icon: '🎊',
     price: 600,
     category: 'effect',
@@ -122,8 +122,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'effect-particles',
-    name: 'Particle Trail Effect',
-    description: 'Glowing particles follow your cursor movement',
+    name: '粒子轨迹特效',
+    description: '发光粒子跟随鼠标移动',
     icon: '✨',
     price: 1500,
     category: 'effect',
@@ -132,8 +132,8 @@ const INITIAL_ITEMS: ShopItem[] = [
   },
   {
     id: 'effect-matrix',
-    name: 'Matrix Rain Background',
-    description: 'Classic green matrix code rain animation',
+    name: '矩阵雨背景',
+    description: '经典绿色矩阵代码雨动画',
     icon: '💚',
     price: 2000,
     category: 'effect',
@@ -170,21 +170,21 @@ export function RewardsShop() {
   };
 
   const categories = [
-    { key: 'all' as const, label: 'All Items', icon: '🛒' },
-    { key: 'theme' as const, label: 'Themes', icon: '🎨' },
-    { key: 'avatar' as const, label: 'Frames', icon: '🖼️' },
-    { key: 'sound' as const, label: 'Sounds', icon: '🔔' },
-    { key: 'effect' as const, label: 'Effects', icon: '✨' },
+    { key: 'all' as const, label: '全部', icon: '🛒' },
+    { key: 'theme' as const, label: '主题', icon: '🎨' },
+    { key: 'avatar' as const, label: '边框', icon: '🖼️' },
+    { key: 'sound' as const, label: '音效', icon: '🔔' },
+    { key: 'effect' as const, label: '特效', icon: '✨' },
   ];
 
   return (
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       <div style={{ marginBottom: '24px' }}>
         <h1 style={{ fontSize: '28px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '8px', fontFamily: "'Courier New', monospace" }}>
-          🛒 REWARDS SHOP
+          🛒 积分商城
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '14px', fontFamily: "'Courier New', monospace" }}>
-          Spend your points on exclusive items & customizations
+          用积分兑换专属物品和个性化装扮
         </p>
       </div>
 
@@ -201,17 +201,17 @@ export function RewardsShop() {
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <span style={{ fontSize: '28px' }}>💰</span>
           <div>
-            <div style={{ fontSize: '14px', color: 'var(--text-muted)', fontFamily: "'Courier New', monospace" }}>YOUR BALANCE</div>
+            <div style={{ fontSize: '14px', color: 'var(--text-muted)', fontFamily: "'Courier New', monospace" }}>当前积分</div>
             <div style={{ fontSize: '32px', fontWeight: 'bold', color: 'var(--matrix-green)', fontFamily: "'Courier New', monospace" }}>
-              {userPoints.toLocaleString()} pts
+              {userPoints.toLocaleString()} 积分
             </div>
           </div>
         </div>
 
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: "'Courier New', monospace" }}>INVENTORY</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: "'Courier New', monospace" }}>已拥有</div>
           <div style={{ fontSize: '18px', color: 'var(--text-primary)' }}>
-            {items.filter(i => i.owned).length} / {items.length} items
+            {items.filter(i => i.owned).length} / {items.length} 件物品
           </div>
         </div>
       </div>
@@ -230,7 +230,7 @@ export function RewardsShop() {
           fontFamily: "'Courier New', monospace",
           animation: 'fadeIn 0.3s ease',
         }}>
-          ✓ PURCHASE SUCCESSFUL! Item added to your inventory.
+          ✓ 购买成功！物品已加入您的仓库。
         </div>
       )}
 
@@ -311,7 +311,7 @@ export function RewardsShop() {
                   borderRadius: '10px',
                   fontFamily: "'Courier New', monospace",
                 }}>
-                  OWNED
+                  已拥有
                 </div>
               )}
 
@@ -364,7 +364,7 @@ export function RewardsShop() {
                   color: canAfford ? 'var(--matrix-green)' : '#ff3333',
                   fontFamily: "'Courier New', monospace",
                 }}>
-                  {item.price} pts
+                  {item.price} 积分
                 </div>
                 {!item.owned && (
                   <button
@@ -387,7 +387,7 @@ export function RewardsShop() {
                       transition: 'all 0.15s',
                     }}
                   >
-                    BUY
+                    购买
                   </button>
                 )}
               </div>
@@ -443,13 +443,13 @@ export function RewardsShop() {
               border: '1px solid var(--matrix-green-dim)',
             }}>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', fontFamily: "'Courier New', monospace" }}>
-                COST
+                花费
               </div>
               <div style={{ fontSize: '36px', fontWeight: 'bold', color: 'var(--matrix-green)', fontFamily: "'Courier New', monospace" }}>
-                {selectedItem.price} pts
+                {selectedItem.price} 积分
               </div>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px' }}>
-                Your balance: <span style={{ color: userPoints >= selectedItem.price ? 'var(--matrix-green)' : '#ff3333' }}>{userPoints}</span> pts
+                当前余额：<span style={{ color: userPoints >= selectedItem.price ? 'var(--matrix-green)' : '#ff3333' }}>{userPoints}</span> 积分
               </div>
             </div>
 
@@ -468,7 +468,7 @@ export function RewardsShop() {
                   fontFamily: "'Courier New', monospace",
                 }}
               >
-                CANCEL
+                取消
               </button>
               <button
                 onClick={handlePurchase}
@@ -489,7 +489,7 @@ export function RewardsShop() {
                   boxShadow: userPoints >= selectedItem.price ? 'var(--shadow-glow)' : 'none',
                 }}
               >
-                CONFIRM PURCHASE
+                确认购买
               </button>
             </div>
           </div>

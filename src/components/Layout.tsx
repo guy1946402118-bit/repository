@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { NotificationCenter, useNotificationCenter } from './NotificationCenter';
@@ -96,7 +96,7 @@ function DesktopSidebar({ navItems, onNavigate, collapsed, onToggle }: {
     <>
       <aside style={{
         width: sidebarW,
-        background: 'rgba(10, 10, 10, 0.95)',
+        background: 'rgba(10, 10, 10, 0.78)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
         borderRight: '1px solid var(--matrix-green-dim)',
@@ -122,8 +122,8 @@ function DesktopSidebar({ navItems, onNavigate, collapsed, onToggle }: {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', marginBottom: '20px', padding: '0 4px' }}>
           {!collapsed && (
             <div>
-              <h1 style={{ fontSize: '20px', fontWeight: '700', background: 'linear-gradient(135deg, var(--matrix-green) 0%, #00ff88 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: 0, letterSpacing: '2px', lineHeight: 1.2, fontFamily: "'Courier New', monospace" }}>GROWTH</h1>
-              <div style={{ fontSize: '10px', color: '#555555', marginTop: '2px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>// SYSTEM v2.0</div>
+              <h1 style={{ fontSize: '20px', fontWeight: '700', background: 'linear-gradient(135deg, var(--matrix-green) 0%, #00ff88 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: 0, letterSpacing: '2px', lineHeight: 1.2, fontFamily: "'Courier New', monospace" }}>成长系统</h1>
+              <div style={{ fontSize: '10px', color: '#555555', marginTop: '2px', fontFamily: "'Courier New', monospace", letterSpacing: '1px' }}>// 系统v2.0</div>
             </div>
           )}
           <button
@@ -553,7 +553,7 @@ function MobileNav({ navItems, currentPath, onNavigate }: {
         bottom: 0, 
         left: 0, 
         right: 0, 
-        background: 'rgba(10, 10, 10, 0.95)', 
+        background: 'rgba(10, 10, 10, 0.78)', 
         borderTop: '1px solid var(--matrix-green-dim)', 
         display: 'flex', 
         justifyContent: 'space-around', 
@@ -618,7 +618,7 @@ function MobileNav({ navItems, currentPath, onNavigate }: {
       {showMore && (
         <>
           <div onClick={() => setShowMore(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', zIndex: 150 }} />
-          <div style={{ position: 'fixed', bottom: '80px', left: '16px', right: '16px', background: 'rgba(10, 10, 10, 0.98)', borderRadius: '8px', border: '1px solid var(--matrix-green-dim)', padding: '16px', zIndex: 151, display: 'flex', flexDirection: 'column', gap: '6px', boxShadow: '0 -8px 32px rgba(0,0,0,0.5)', paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+          <div style={{ position: 'fixed', bottom: '80px', left: '16px', right: '16px', background: 'rgba(10, 10, 10, 0.78)', borderRadius: '8px', border: '1px solid var(--matrix-green-dim)', padding: '16px', zIndex: 151, display: 'flex', flexDirection: 'column', gap: '6px', boxShadow: '0 -8px 32px rgba(0,0,0,0.5)', paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
             {overflow.map((item) => {
               const isActive = currentPath === item.path;
               return (
@@ -692,11 +692,17 @@ export function Layout({ children, currentUser: propUser }: LayoutProps) {
   const sidebarW = collapsed ? 64 : 240;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', width: '100%', overflowX: 'hidden', boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100vh', width: '100%', overflowX: 'hidden', boxSizing: 'border-box', position: 'relative' }}>
       <MatrixRain intensity={0.4} />
+      {/* 全局光晕背景层 */}
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none', zIndex: 0, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: '-10%', left: '-5%', width: '50vw', height: '50vh', borderRadius: '50%', background: 'radial-gradient(circle, rgba(57,255,20,0.05) 0%, transparent 70%)', filter: 'blur(60px)', animation: 'ambientFloat1 20s ease-in-out infinite' }} />
+        <div style={{ position: 'absolute', top: '20%', right: '-10%', width: '45vw', height: '55vh', borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,240,255,0.04) 0%, transparent 70%)', filter: 'blur(70px)', animation: 'ambientFloat2 25s ease-in-out infinite' }} />
+        <div style={{ position: 'absolute', bottom: '-15%', left: '30%', width: '55vw', height: '40vh', borderRadius: '50%', background: 'radial-gradient(circle, rgba(170,0,255,0.03) 0%, transparent 70%)', filter: 'blur(80px)', animation: 'ambientFloat3 22s ease-in-out infinite' }} />
+      </div>
       {isDesktop && <DesktopSidebar navItems={visibleNavs} onNavigate={(p) => navigate(p)} onToggle={handleToggle} collapsed={collapsed} />}
       {isTablet && <TabletHeader navItems={visibleNavs} onNavigate={(p) => navigate(p)} />}
-      <main style={{ 
+      <main style={{
         marginLeft: isDesktop ? `${sidebarW}px` : '0',
         padding: isDesktop ? '24px 28px' : isTablet ? '16px 16px' : '16px',
         paddingBottom: isMobile ? '80px' : '24px',
@@ -706,8 +712,6 @@ export function Layout({ children, currentUser: propUser }: LayoutProps) {
         boxSizing: 'border-box',
         transition: 'margin-left 0.25s ease',
         overflow: 'auto',
-        position: 'relative',
-        zIndex: 10,
       }}>
         <div className="page-enter" style={{ maxWidth: '1400px', margin: isDesktop ? '0' : '0 auto', width: '100%', boxSizing: 'border-box', position: 'relative' }}>
           {currentUser && (

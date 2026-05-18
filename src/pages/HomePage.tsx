@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useCallback, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend, Filler } from 'chart.js';
@@ -6,8 +6,10 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import { useCheckInStore } from '../stores/checkInStore';
 import { checkInApi, rewardApi } from '../lib/api';
 import { getRankByPoints } from '../lib/ranks';
-import { getDailyQuote, getRandomQuote } from '../lib/quotes';
-import type { Quote } from '../lib/quotes';
+import { getDailyQuote, getRandomQuote, setEnabledSources, getEnabledSources, mergeCustomQuotes, addLocalCustomQuote, removeLocalCustomQuote, getCustomQuotes } from '../lib/quotes';
+import type { Quote, BookSource } from '../lib/quotes';
+import { quoteApi } from '../lib/api';
+import { useUserStore } from '../stores/userStore';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend, Filler);
 
@@ -18,6 +20,13 @@ export function HomePage() {
   const [streak, setStreak] = useState(0);
   const [rewards, setRewards] = useState<{ name: string; pointsCost: number }[]>([]);
   const [quote, setQuote] = useState<Quote>(getDailyQuote());
+  const [activeSources, setActiveSources] = useState<BookSource[]>(() => getEnabledSources());
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
+  const [newQuoteText, setNewQuoteText] = useState('');
+  const [newQuoteAuthor, setNewQuoteAuthor] = useState('');
+  const [newQuoteCategory, setNewQuoteCategory] = useState<string>('motivation');
+  const currentUser = useUserStore(state => state.currentUser);
   const [weeklyData, setWeeklyData] = useState<number[]>([]);
   const [categoryData, setCategoryData] = useState<{ label: string; value: number; color: string }[]>([]);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -50,6 +59,71 @@ export function HomePage() {
 
   const randomQuote = useCallback(() => {
     setQuote(getRandomQuote());
+  }, []);
+
+  const toggleSource = useCallback((source: BookSource) => {
+    const next = activeSources.includes(source)
+      ? activeSources.filter(s => s !== source)
+      : [...activeSources, source];
+    if (next.length === 0) return;
+    setActiveSources(next);
+    setEnabledSources(next);
+    setQuote(getDailyQuote());
+  }, [activeSources]);
+
+  const loadCustomQuotes = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const data = await quoteApi.getMyQuotes();
+      mergeCustomQuotes(data);
+      setQuote(getDailyQuote());
+    } catch {}
+  }, [currentUser]);
+
+  const openAddModal = useCallback(() => {
+    setEditingQuote(null);
+    setNewQuoteText('');
+    setNewQuoteAuthor('');
+    setNewQuoteCategory('motivation');
+    setShowAddModal(true);
+  }, []);
+
+  const openEditModal = useCallback((q: Quote) => {
+    setEditingQuote(q);
+    setNewQuoteText(q.text);
+    setNewQuoteAuthor(q.author === '我' ? '' : q.author);
+    setNewQuoteCategory(q.category);
+    setShowAddModal(true);
+  }, []);
+
+  const saveCustomQuote = useCallback(async () => {
+    if (!newQuoteText.trim()) return;
+    const quoteData = {
+      text: newQuoteText.trim(),
+      author: newQuoteAuthor.trim() || undefined,
+      category: newQuoteCategory,
+      tags: [],
+    };
+    try {
+      if (editingQuote && String(editingQuote.id).length > 5) {
+        await quoteApi.update(String(editingQuote.id), quoteData);
+      } else {
+        await quoteApi.create(quoteData);
+      }
+      await loadCustomQuotes();
+    } catch {
+      const localQ = addLocalCustomQuote({ ...quoteData, author: quoteData.author || '我', category: quoteData.category as Quote['category'], tags: [] });
+      setQuote(localQ);
+    }
+    setShowAddModal(false);
+  }, [newQuoteText, newQuoteAuthor, newQuoteCategory, editingQuote, loadCustomQuotes]);
+
+  const deleteCustomQuote = useCallback(async (id: number) => {
+    if (String(id).length > 5) {
+      try { await quoteApi.delete(String(id)); } catch {}
+    }
+    removeLocalCustomQuote(id);
+    setQuote(getDailyQuote());
   }, []);
 
   const loadStats = useCallback(async () => {
@@ -87,7 +161,7 @@ export function HomePage() {
     const init = async () => {
       await loadTodayCheckIns();
       await loadStats();
-      if (mounted) randomQuote();
+      await loadCustomQuotes();
     };
     init();
     return () => { mounted = false };
@@ -181,26 +255,11 @@ export function HomePage() {
   };
 
   return (
-    <div className="dashboard-container" style={{ 
+    <div className="dashboard-container" style={{
       width: '100%',
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0a0a0f 0%, #0d1117 50%, #0a0f14 100%)',
-      position: 'relative',
     }}>
       {/* 科技网格背景 */}
-      <div style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundImage: `
-          linear-gradient(var(--accent-dim) 1px, transparent 1px),
-          linear-gradient(90deg, var(--accent-dim) 1px, transparent 1px)
-        `,
-        backgroundSize: '40px 40px',
-        pointerEvents: 'none',
-      }} />
 
       {/* 扫描线动画 */}
       <div style={{
@@ -217,8 +276,6 @@ export function HomePage() {
 
       {/* 主容器 */}
       <div style={{
-        position: 'relative',
-        zIndex: 1,
         padding: '24px',
         maxWidth: '1600px',
         margin: '0 auto',
@@ -368,7 +425,7 @@ export function HomePage() {
                 fontSize: '11px',
                 color: 'var(--matrix-green-dim)',
                 fontWeight: '400',
-              }}>ANALYTICS</span>
+              }}>数据分析</span>
             </div>
             <div style={{ flex: 1, minHeight: 0 }}>
               <Line data={{
@@ -456,7 +513,7 @@ export function HomePage() {
                 fontSize: '11px',
                 color: 'var(--matrix-green-dim)',
                 fontWeight: '400',
-              }}>QUICK ACCESS</span>
+              }}>快捷入口</span>
             </div>
             <div style={{ 
               flex: 1,
@@ -554,32 +611,73 @@ export function HomePage() {
                 fontSize: '11px',
                 color: 'var(--matrix-green-dim)',
                 fontWeight: '400',
-              }}>MOTIVATION</span>
+              }}>每日激励</span>
             </div>
-            <button onClick={randomQuote}
-              style={{
-                padding: '8px 18px',
-                borderRadius: '20px',
-                border: '1.5px solid var(--matrix-green-dim)',
-                background: 'var(--accent-dim)',
-                color: 'var(--matrix-green)',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                fontFamily: "'Courier New', monospace",
-                transition: 'all 0.25s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'var(--matrix-green-dim)';
-                e.currentTarget.style.boxShadow = '0 0 16px var(--matrix-green-dim)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'var(--accent-dim)';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-            >
-              ⟳ 换一句
-            </button>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {(['经典', '原子习惯', '纳瓦尔宝典', '原则', '自定义'] as BookSource[]).map(src => (
+                <button
+                  key={src}
+                  onClick={() => toggleSource(src)}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: '12px',
+                    border: `1.5px solid ${activeSources.includes(src) ? '#39ff14' : 'var(--matrix-green-dim)'}`,
+                    background: activeSources.includes(src) ? 'rgba(57,255,20,0.1)' : 'transparent',
+                    color: activeSources.includes(src) ? '#39ff14' : 'var(--matrix-green-dim)',
+                    fontSize: '10px',
+                    fontWeight: activeSources.includes(src) ? '700' : '400',
+                    cursor: 'pointer',
+                    fontFamily: "'Courier New', monospace",
+                    transition: 'all 0.2s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {src === '自定义' ? '✏️' + src : src}
+                </button>
+              ))}
+              {currentUser && (
+                <button onClick={openAddModal}
+                  style={{
+                    padding: '3px 10px',
+                    borderRadius: '12px',
+                    border: '1.5px solid #ff6b6b55',
+                    background: 'rgba(255,107,107,0.08)',
+                    color: '#ff6b6b',
+                    fontSize: '11px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    fontFamily: "'Courier New', monospace",
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  ✚
+                </button>
+              )}
+              <button onClick={randomQuote}
+                style={{
+                  padding: '5px 14px',
+                  borderRadius: '20px',
+                  border: '1.5px solid var(--matrix-green-dim)',
+                  background: 'var(--accent-dim)',
+                  color: 'var(--matrix-green)',
+                  fontSize: '11px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  fontFamily: "'Courier New', monospace",
+                  transition: 'all 0.25s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'var(--matrix-green-dim)';
+                  e.currentTarget.style.boxShadow = '0 0 12px var(--matrix-green-dim)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'var(--accent-dim)';
+                  e.currentTarget.style.boxShadow = 'none';
+                }}
+              >
+                ⟳
+              </button>
+            </div>
           </div>
 
           <div style={{
@@ -593,15 +691,151 @@ export function HomePage() {
             "{quote.text}"
           </div>
           <div style={{
-            marginTop: '10px',
-            fontSize: '13px',
-            color: 'var(--matrix-green-dim)',
-            textAlign: 'right',
-            fontFamily: "'Courier New', monospace",
+            marginTop: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}>
-            —— {quote.author}
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span style={{
+                padding: '2px 10px',
+                borderRadius: '8px',
+                background: quote.source === '原子习惯' ? 'rgba(255,107,107,0.15)'
+                  : quote.source === '纳瓦尔宝典' ? 'rgba(0,240,255,0.15)'
+                  : quote.source === '原则' ? 'rgba(255,215,0,0.15)'
+                  : quote.source === '自定义' ? 'rgba(138,43,226,0.15)'
+                  : 'rgba(57,255,20,0.1)',
+                color: quote.source === '原子习惯' ? '#FF6B6B'
+                  : quote.source === '纳瓦尔宝典' ? '#00f0ff'
+                  : quote.source === '原则' ? '#FFD700'
+                  : quote.source === '自定义' ? '#da70d6'
+                  : '#39ff14',
+                fontSize: '10px',
+                fontWeight: '600',
+                fontFamily: "'Courier New', monospace",
+                letterSpacing: '0.5px',
+                border: `1px solid ${quote.source === '原子习惯' ? 'rgba(255,107,107,0.3)'
+                  : quote.source === '纳瓦尔宝典' ? 'rgba(0,240,255,0.3)'
+                  : quote.source === '原则' ? 'rgba(255,215,0,0.3)'
+                  : quote.source === '自定义' ? 'rgba(218,112,214,0.3)'
+                  : 'rgba(57,255,20,0.25)'}`,
+              }}>
+                {quote.source === '自定义' ? '�' : '�'} {quote.source}
+              </span>
+              {quote.source === '自定义' && (
+                <>
+                  <button onClick={() => openEditModal(quote)} style={{
+                    padding: '1px 7px', borderRadius: '6px', border: '1px solid rgba(255,107,107,0.3)',
+                    background: 'transparent', color: '#ff6b6b88', fontSize: '9px', cursor: 'pointer',
+                  }}>✎</button>
+                  <button onClick={() => deleteCustomQuote(quote.id)} style={{
+                    padding: '1px 7px', borderRadius: '6px', border: '1px solid rgba(255,107,107,0.3)',
+                    background: 'transparent', color: '#ff6b6b88', fontSize: '9px', cursor: 'pointer',
+                  }}>✕</button>
+                </>
+              )}
+              <span style={{
+                padding: '2px 8px',
+                borderRadius: '8px',
+                background: 'var(--accent-dim)',
+                color: 'var(--matrix-green-dim)',
+                fontSize: '9px',
+                fontFamily: "'Courier New', monospace",
+              }}>
+                {quote.category}
+              </span>
+            </div>
+            <div style={{
+              fontSize: '13px',
+              color: 'var(--matrix-green-dim)',
+              textAlign: 'right',
+              fontFamily: "'Courier New', monospace",
+            }}>
+              —— {quote.author}
+            </div>
           </div>
         </div>
+
+        {showAddModal && (
+          <div onClick={() => setShowAddModal(false)} style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 9999,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <div onClick={e => e.stopPropagation()} style={{
+              width: '90%', maxWidth: '500px',
+              background: 'var(--bg-primary)', border: '1.5px solid #39ff1444',
+              borderRadius: '16px', padding: '28px',
+              boxShadow: '0 0 40px rgba(57,255,20,0.1)',
+            }}>
+              <div style={{ fontSize: '16px', fontWeight: '700', color: '#39ff14', fontFamily: "'Courier New'", marginBottom: '20px', letterSpacing: '1px' }}>
+                {editingQuote ? '✏️ 编辑金句' : '✨ 添加我的金句'}
+              </div>
+
+              <textarea
+                value={newQuoteText}
+                onChange={e => setNewQuoteText(e.target.value)}
+                placeholder='写下你喜欢的句子...'
+                autoFocus
+                rows={3}
+                style={{
+                  width: '100%', boxSizing: 'border-box',
+                  padding: '12px 16px', borderRadius: '10px',
+                  border: '1.5px solid var(--matrix-green-dim)',
+                  background: 'rgba(0,0,0,0.4)', color: '#fff',
+                  fontSize: '14px', lineHeight: 1.6, resize: 'vertical',
+                  fontFamily: 'inherit', outline: 'none',
+                  marginBottom: '14px',
+                }}
+              />
+
+              <input
+                value={newQuoteAuthor}
+                onChange={e => setNewQuoteAuthor(e.target.value)}
+                placeholder='作者（可选）'
+                style={{
+                  width: '100%', boxSizing: 'border-box',
+                  padding: '10px 16px', borderRadius: '10px',
+                  border: '1.5px solid var(--matrix-green-dim)',
+                  background: 'rgba(0,0,0,0.4)', color: '#fff',
+                  fontSize: '13px', outline: 'none', marginBottom: '14px',
+                  fontFamily: "'Courier New'",
+                }}
+              />
+
+              <select value={newQuoteCategory} onChange={e => setNewQuoteCategory(e.target.value)} style={{
+                width: '100%', boxSizing: 'border-box',
+                padding: '10px 16px', borderRadius: '10px',
+                border: '1.5px solid var(--matrix-green-dim)',
+                background: 'rgba(0,0,0,0.4)', color: '#fff',
+                fontSize: '13px', outline: 'none', marginBottom: '24px',
+                fontFamily: "'Courier New'", cursor: 'pointer',
+              }}>
+                <option value="motivation">motivation - 励志激励</option>
+                <option value="wisdom">wisdom - 人生智慧</option>
+                <option value="success">success - 成功法则</option>
+                <option value="growth">growth - 成长蜕变</option>
+                <option value="discipline">discipline - 自律坚持</option>
+              </select>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <button onClick={() => setShowAddModal(false)} style={{
+                  padding: '10px 24px', borderRadius: '10px', border: '1.5px solid var(--matrix-green-dim)',
+                  background: 'transparent', color: 'var(--matrix-green-dim)', fontSize: '13px', cursor: 'pointer',
+                  fontFamily: "'Courier New'",
+                }}>取消</button>
+                <button onClick={saveCustomQuote} disabled={!newQuoteText.trim()} style={{
+                  padding: '10px 24px', borderRadius: '10px', border: 'none',
+                  background: newQuoteText.trim() ? '#39ff14' : 'var(--matrix-green-dim)',
+                  color: newQuoteText.trim() ? '#000' : 'var(--text-muted)',
+                  fontSize: '13px', fontWeight: '700', cursor: newQuoteText.trim() ? 'pointer' : 'not-allowed',
+                  fontFamily: "'Courier New'", opacity: newQuoteText.trim() ? 1 : 0.5,
+                }}>{editingQuote ? '更新' : '保存'}</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 今日打卡状态 */}
         <div className="cyber-border" style={{

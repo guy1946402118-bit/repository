@@ -83,9 +83,7 @@ export function GoalCard({ goal, onProgress }: GoalCardProps) {
   return (
     <div
       style={{
-        background: 'var(--bg-glass)',
-        backdropFilter: 'blur(var(--blur-md))',
-        WebkitBackdropFilter: 'blur(var(--blur-md))',
+        background: 'rgba(255,255,255,0.04)',
         border: progress >= 100
           ? '1.5px solid var(--matrix-green-bright)'
           : progress >= 75
@@ -93,8 +91,6 @@ export function GoalCard({ goal, onProgress }: GoalCardProps) {
             : '1px solid var(--border-light)',
         borderRadius: 'var(--radius-md)',
         padding: 0,
-        overflow: 'hidden',
-        position: 'relative',
         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         boxShadow: progress >= 100
           ? '0 0 24px var(--accent-glow), 0 0 8px var(--accent-glow)'
@@ -263,7 +259,7 @@ export function GoalCard({ goal, onProgress }: GoalCardProps) {
             }}
           >
             {goal.isCompleted ? (
-              'DONE'
+              '已完成'
             ) : combo > 3 ? (
               `+1 MAX x${combo}!`
             ) : (
