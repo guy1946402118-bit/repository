@@ -30,6 +30,7 @@ model User {
   habitReminders HabitReminder[]
   themePreference ThemePreference?
   weeklyReports  WeeklyReport[]
+  customQuotes CustomQuote[]
 }
 
 enum Role {
@@ -462,4 +463,21 @@ enum RelationType {
   DEPENDS_ON
   AUTHORED_BY
   SUPERCEDES
+}
+
+model CustomQuote {
+  id        String   @id @default(uuid())
+  userId    String
+  text      String
+  author    String?
+  category  String   @default("motivation")
+  tags      String   @default("[]")
+  source    String?  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([category])
 }

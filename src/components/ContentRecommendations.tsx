@@ -35,7 +35,7 @@ export function ContentRecommendations({ limit = 4 }: { limit?: number }) {
   return (
     <div style={{
       border: '1px solid rgba(255,215,0,0.18)', borderRadius: '8px',
-      background: 'rgba(10,10,16,0.88)', backdropFilter: 'blur(12px)',
+      background: 'rgba(255,255,255,0.04)',
       padding: '18px', marginBottom: '16px',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>

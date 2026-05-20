@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
@@ -312,9 +312,7 @@ export function DashboardBlogPage() {
 
   const panelStyle: React.CSSProperties = {
     border: '1px solid var(--matrix-green-dim)',
-    background: 'rgba(10,10,16,0.88)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
+    background: 'rgba(255,255,255,0.04)',
     borderRadius: '6px',
     position: 'relative',
     overflow: 'hidden',
@@ -331,7 +329,7 @@ export function DashboardBlogPage() {
   });
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #050508 0%, #0a0f14 50%, #080810 100%)', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ minHeight: '100vh' }}>
       <style>{`
         @keyframes float {
           0%, 100% { transform: translateY(0); }
@@ -401,13 +399,10 @@ export function DashboardBlogPage() {
         }
       `}</style>
 
-      {/* 网格背景 */}
-      <div style={{ position: 'fixed', inset: 0, backgroundImage: 'linear-gradient(var(--accent-dim) 1px, transparent 1px), linear-gradient(90deg, var(--accent-dim) 1px, transparent 1px)', backgroundSize: '45px 45px', pointerEvents: 'none', zIndex: 0 }} />
-
       {/* 扫描线 */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: '2px', background: 'linear-gradient(90deg, transparent, var(--matrix-green), transparent)', animation: 'scanlineMove 5s linear infinite', opacity: 0.4, pointerEvents: 'none', zIndex: 1 }} />
 
-      <div style={{ position: 'relative', zIndex: 2, padding: '20px', maxWidth: '1800px', margin: '0 auto' }}>
+      <div style={{ padding: '20px', maxWidth: '1800px', margin: '0 auto' }}>
 
         {/* ====== 顶部标题栏 ====== */}
         <header style={{ ...panelStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', padding: '20px 28px', flexWrap: 'wrap', gap: '14px' }}>
@@ -457,7 +452,7 @@ export function DashboardBlogPage() {
         {currentUser && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>
           {/* 连续打卡 */}
-          <div style={{ ...panelStyle, padding: '16px 22px', background: 'linear-gradient(135deg, rgba(255,215,0,0.06), transparent)' }}>
+          <div style={{ ...panelStyle, padding: '16px 22px' }}>
             <div style={cornerLines('#FFD700')} /><div style={cornerLinesBR('#FFD700')} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
@@ -470,7 +465,7 @@ export function DashboardBlogPage() {
           </div>
 
           {/* 番茄钟状态 */}
-          <div style={{ ...panelStyle, padding: '16px 22px', background: 'linear-gradient(135deg, rgba(255,107,107,0.06), transparent)', cursor: 'pointer' }}
+          <div style={{ ...panelStyle, padding: '16px 22px', cursor: 'pointer' }}
             onClick={() => pomodoro.isRunning ? pomodoro.pauseTimer() : pomodoro.startTimer()}>
             <div style={cornerLines('#ff6b6b')} /><div style={cornerLinesBR('#ff6b6b')} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -490,7 +485,7 @@ export function DashboardBlogPage() {
           </div>
 
           {/* 活跃目标 */}
-          <div style={{ ...panelStyle, padding: '16px 22px', background: 'linear-gradient(135deg, rgba(0,240,255,0.06), transparent)' }}
+          <div style={{ ...panelStyle, padding: '16px 22px' }}
             onClick={() => navigate('/goals')}>
             <div style={cornerLines('#00f0ff')} /><div style={cornerLinesBR('#00f0ff')} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -516,7 +511,7 @@ export function DashboardBlogPage() {
 
           {/* --- 左屏：学习态势感知（仅登录用户）--- */}
           {currentUser && (
-          <div style={{ ...panelStyle, padding: '24px', background: 'linear-gradient(135deg, var(--accent-dim) 0%, rgba(0,240,255,0.01) 100%)' }}>
+          <div style={{ ...panelStyle, padding: '24px' }}>
             <div style={cornerLines('var(--matrix-green)')} /><div style={cornerLinesBR('var(--matrix-green)')} />
             <SectionTitle icon="🛰️" title="成长雷达" subtitle="六维能力实时监测" color="var(--matrix-green)" />
 
@@ -573,7 +568,7 @@ export function DashboardBlogPage() {
           )}
 
           {/* --- 右屏：访问态势感知 --- */}
-          <div style={{ ...panelStyle, padding: '24px', background: 'linear-gradient(135deg, rgba(0,240,255,0.03) 0%, rgba(0,240,255,0.01) 100%)' }}>
+          <div style={{ ...panelStyle, padding: '24px' }}>
             <div style={cornerLines('#00f0ff')} /><div style={cornerLinesBR('#00f0ff')} />
             <SectionTitle icon="🌐" title="访问态势感知" subtitle="全球访客实时监测" color="#00f0ff" />
 
@@ -652,7 +647,7 @@ export function DashboardBlogPage() {
         <div className="panel-row" style={{ display: 'grid', gridTemplateColumns: currentUser ? '1fr 1fr 1fr' : '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
 
           {/* 左：TOP排行榜 + 本周热力图 */}
-          <div style={{ ...panelStyle, padding: '20px', background: 'linear-gradient(135deg, rgba(255,215,0,0.05) 0%, rgba(0,0,0,0.4) 100%)' }}>
+          <div style={{ ...panelStyle, padding: '20px' }}>
             <div style={cornerLines('#FFD700')} /><div style={cornerLinesBR('#FFD700')} />
             <div style={{ 
               fontSize: '14px', 
@@ -882,7 +877,7 @@ export function DashboardBlogPage() {
           )}
 
           {/* 右：热门标签 + 数据统计 */}
-          <div style={{ ...panelStyle, padding: '20px', background: 'linear-gradient(135deg, rgba(255,107,107,0.05) 0%, rgba(0,0,0,0.4) 100%)' }}>
+          <div style={{ ...panelStyle, padding: '20px' }}>
             <div style={cornerLines('#ff6b6b')} /><div style={cornerLinesBR('#ff6b6b')} />
             <div style={{ 
               fontSize: '14px', 
@@ -1145,7 +1140,7 @@ export function DashboardBlogPage() {
                     ...panelStyle, 
                     padding: '20px',
                     borderLeft: `4px solid ${cardColor}`,
-                    background: `linear-gradient(135deg, ${cardColor}08 0%, rgba(10,10,16,0.88) 100%)`
+                    background: `linear-gradient(135deg, ${cardColor}08 0%, rgba(255,255,255,0.04) 100%)`
                   }}
                   onClick={() => navigate(`/blog/${post.slug}`)}
                 >

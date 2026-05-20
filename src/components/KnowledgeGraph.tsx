@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useRef, useState } from 'react';
+﻿﻿﻿﻿﻿﻿﻿import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import type { KnowledgeGraphData } from '../lib/api';
 
@@ -90,7 +90,7 @@ export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) 
           const type = params.data?.category ?? '';
           return `<span style="color:var(--matrix-green);font-family:'Courier New',monospace">${name}</span>`;
         },
-        backgroundColor: 'rgba(10,10,10,0.95)',
+        backgroundColor: 'rgba(10,10,10,0.78)',
         borderColor: 'var(--matrix-green-dim)',
         textStyle: { color: '#e8e8e8', fontSize: 12 },
       },

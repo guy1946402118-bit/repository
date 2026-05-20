@@ -11,8 +11,24 @@ interface Milestone {
   achievedAt?: string;
 }
 
+const STORAGE_KEY = 'milestone-notified';
+
+function getNotifiedSet(): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (raw) return new Set(JSON.parse(raw));
+  } catch {}
+  return new Set();
+}
+
+function saveNotifiedSet(set: Set<string>) {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+  } catch {}
+}
+
 export function useMilestones(totalPoints: number, totalPosts: number, totalCheckIns: number, streak: number) {
-  const [notified, setNotified] = useState<Set<string>>(new Set());
+  const [notified, setNotified] = useState<Set<string>>(() => getNotifiedSet());
 
   useEffect(() => {
     const milestones: Milestone[] = [
@@ -25,9 +41,13 @@ export function useMilestones(totalPoints: number, totalPosts: number, totalChec
       { type: 'streak', title: '连续打卡', description: '连续50天打卡', value: streak, threshold: 50, achieved: streak >= 50 },
     ];
 
+    let changed = false;
+    const next = new Set(notified);
+
     for (const m of milestones) {
-      if (m.achieved && !notified.has(m.description)) {
-        setNotified(prev => new Set([...prev, m.description]));
+      if (m.achieved && !next.has(m.description)) {
+        next.add(m.description);
+        changed = true;
         showToast({
           type: 'achievement',
           title: `🎉 ${m.title}`,
@@ -35,6 +55,11 @@ export function useMilestones(totalPoints: number, totalPosts: number, totalChec
           duration: 6000,
         });
       }
+    }
+
+    if (changed) {
+      setNotified(next);
+      saveNotifiedSet(next);
     }
   }, [totalPoints, totalPosts, totalCheckIns, streak]);
 }

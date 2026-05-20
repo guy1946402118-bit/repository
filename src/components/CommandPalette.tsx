@@ -137,7 +137,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div style={{
         position: 'fixed', top: '15%', left: '50%', transform: 'translateX(-50%)',
         width: '560px', maxHeight: '460px',
-        background: 'rgba(15,15,30,0.97)', backdropFilter: 'blur(20px)',
+        background: 'rgba(15,15,30,0.75)',
         border: '1px solid rgba(0,240,255,0.2)', borderRadius: '16px',
         zIndex: 9999, overflow: 'hidden',
         boxShadow: '0 16px 48px rgba(0,0,0,0.5), 0 0 24px rgba(0,240,255,0.1)',

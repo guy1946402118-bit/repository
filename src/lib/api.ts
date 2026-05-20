@@ -423,3 +423,12 @@ export const knowledgeApi = {
   extract: (postId?: string) => api.post<any>('/knowledge/extract', { postId }),
   syncBlog: () => api.post<any>('/knowledge/sync-blog'),
 };
+
+export const quoteApi = {
+  getMyQuotes: () => api.get<any[]>('/quotes/my'),
+  create: (data: { text: string; author?: string; category?: string; tags?: string[]; source?: string }) =>
+    api.post<any>('/quotes', data),
+  update: (id: string, data: { text: string; author?: string; category?: string; tags?: string[]; source?: string }) =>
+    api.put<any>(`/quotes/${id}`, data),
+  delete: (id: string) => api.delete(`/quotes/${id}`),
+};

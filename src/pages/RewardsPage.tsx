@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { Confetti } from '../components/Confetti';
@@ -32,7 +32,7 @@ export function RewardsPage() {
       loadRewards();
       loadPoints();
     }
-  }, [currentUser]);
+  }, []);
 
   const loadRewards = async () => {
     if (!currentUser) return;

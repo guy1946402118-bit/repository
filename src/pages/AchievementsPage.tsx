@@ -78,7 +78,7 @@ export function AchievementsPage() {
 
   useEffect(() => {
     loadBadges();
-  }, [currentUser]);
+  }, []);
 
   const loadBadges = () => {
     const earnedBadges = ['1', '2', '5', '13', '16', '17', '28', '32'];

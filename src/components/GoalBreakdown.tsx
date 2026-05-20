@@ -741,8 +741,6 @@ export function GoalBreakdown({
             onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-glass)',
-              backdropFilter: 'blur(var(--blur-lg))',
-              WebkitBackdropFilter: 'blur(var(--blur-lg))',
               borderRadius: 'var(--radius-lg)',
               padding: '24px',
               width: '90%',

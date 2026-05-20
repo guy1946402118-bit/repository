@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useState } from 'react';
+﻿﻿﻿﻿﻿﻿﻿import { useState } from 'react';
 import { showToast } from './Toast';
 
 interface Task {
@@ -425,8 +425,6 @@ export function QuadrantMatrix({ tasks = [], onTaskClick }: QuadrantMatrixProps)
             onClick={(e) => e.stopPropagation()}
             style={{
               background: 'var(--bg-glass)',
-              backdropFilter: 'blur(var(--blur-lg))',
-              WebkitBackdropFilter: 'blur(var(--blur-lg))',
               borderRadius: 'var(--radius-lg)',
               padding: '24px',
               width: '90%',

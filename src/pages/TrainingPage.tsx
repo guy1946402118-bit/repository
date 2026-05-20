@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useState, useEffect, useCallback, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import * as db from '../lib/db';
@@ -108,7 +108,7 @@ export function TrainingPage() {
       await updateUser(currentUser.id, { points: (currentUser.points || 0) + points });
       await db.addTrainingLog(currentUser.id, type, points, detail);
     }
-  }, [currentUser, updateUser]);
+  }, []);
 
   const initSchulte = useCallback(() => {
     const nums = Array.from({ length: 25 }, (_, i) => i + 1);

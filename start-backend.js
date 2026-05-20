@@ -1,6 +1,7 @@
 const { spawn } = require('child_process');
+const path = require('path');
 const server = spawn('node', ['server/dist/index.js'], {
-  cwd: 'D:\\GrowthDashboard',
+  cwd: path.dirname(__dirname),
   stdio: 'inherit',
   shell: true,
   detached: true

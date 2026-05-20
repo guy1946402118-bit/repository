@@ -65,7 +65,7 @@ export function ToastContainer() {
         const style = TYPE_STYLES[item.type] || TYPE_STYLES.info;
         return (
           <div key={item.id} style={{
-            background: `linear-gradient(135deg, ${style.bg}, rgba(10,10,20,0.95))`,
+            background: `linear-gradient(135deg, ${style.bg}, rgba(10,10,20,0.75))`,
             border: `1.5px solid ${style.border}44`,
             borderRadius: '10px', padding: '14px 16px',
             boxShadow: `0 8px 32px rgba(0,0,0,0.4), 0 0 16px ${style.border}15`,

@@ -37,7 +37,7 @@ export function LearningPage() {
             style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
             <div
               onClick={e => e.stopPropagation()}
-              style={{ background: 'rgba(20,20,30,0.98)', borderRadius: '18px', padding: '28px', maxWidth: '520px', width: '100%', maxHeight: '80vh', overflowY: 'auto', border: '1px solid rgba(0,240,255,0.2)', boxShadow: '0 0 60px rgba(0,240,255,0.15)' }}>
+              style={{ background: 'rgba(20,20,30,0.80)', borderRadius: '18px', padding: '28px', maxWidth: '520px', width: '100%', maxHeight: '80vh', overflowY: 'auto', border: '1px solid rgba(0,240,255,0.2)', boxShadow: '0 0 60px rgba(0,240,255,0.15)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
                 <div style={{ width: '54px', height: '54px', borderRadius: '14px', background: `${selectedMethod.color}25`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>{selectedMethod.icon}</div>
                 <div>

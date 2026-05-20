@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
 import { QuadrantMatrix } from '../components/QuadrantMatrix';
@@ -84,7 +84,7 @@ export function GoalsPage() {
 
   useEffect(() => {
     loadGoals();
-  }, [currentUser]);
+  }, []);
 
   const loadGoals = async () => {
     try {
@@ -208,8 +208,6 @@ export function GoalsPage() {
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       <div style={{
         background: 'var(--bg-glass)',
-        backdropFilter: 'blur(var(--blur-md))',
-        WebkitBackdropFilter: 'blur(var(--blur-md))',
         borderRadius: 'var(--radius-md)',
         padding: '24px 28px',
         marginBottom: '24px',
@@ -351,8 +349,6 @@ export function GoalsPage() {
                   marginTop: 12,
                   padding: 18,
                   background: 'var(--bg-glass)',
-                  backdropFilter: 'blur(var(--blur-md))',
-                  WebkitBackdropFilter: 'blur(var(--blur-md))',
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border-light)',
                 }}>

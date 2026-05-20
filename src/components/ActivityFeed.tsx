@@ -47,7 +47,7 @@ export function ActivityFeed() {
   return (
     <div style={{
       border: '1px solid rgba(170,0,255,0.18)', borderRadius: '8px',
-      background: 'rgba(10,10,16,0.88)', backdropFilter: 'blur(12px)',
+      background: 'rgba(255,255,255,0.04)',
       padding: '18px', marginBottom: '16px',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>

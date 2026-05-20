@@ -160,7 +160,7 @@ export function NotesPage() {
   const [wikiLinks, setWikiLinks] = useState<{ target: string; sourceNote: string }[]>([]);
   const [showBacklinks, setShowBacklinks] = useState(false);
 
-  useEffect(() => { if (currentUser) loadNotes(); }, [currentUser]);
+  useEffect(() => { if (currentUser) loadNotes(); }, []);
 
   useEffect(() => {
     loadCategories();
@@ -959,7 +959,7 @@ export function NotesPage() {
       {showSuccess && (
         <div style={{
           position: 'fixed', bottom: 100, left: '50%', transform: 'translateX(-50%)',
-          background: 'var(--bg-glass)', backdropFilter: 'blur(var(--blur-lg))', color: 'var(--matrix-green)',
+          background: 'var(--bg-glass)', color: 'var(--matrix-green)',
           padding: '12px 24px', borderRadius: 'var(--radius-lg)', fontSize: 13, fontWeight: 700,
           zIndex: 200, boxShadow: '0 4px 20px rgba(0,0,0,0.5), 0 0 20px var(--accent-glow)',
           border: '1px solid var(--border-accent)', fontFamily: "'Courier New', monospace",

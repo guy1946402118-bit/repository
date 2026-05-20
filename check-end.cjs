@@ -1,5 +1,6 @@
 const fs = require('fs');
-const content = fs.readFileSync('D:\\GrowthDashboard\\src\\pages\\CmsPage.tsx', 'utf8');
-const lines = content.split('\n');
-console.log('Total lines:', lines.length);
-console.log('Last 10 chars:', JSON.stringify(content.slice(-10)));
+const path = require('path');
+const filePath = path.join(__dirname, 'src', 'pages', 'CmsPage.tsx');
+const content = fs.readFileSync(filePath, 'utf8');
+const match = content.match(/AnimatePresence/g);
+console.log('AnimatePresence count:', match ? match.length : 0);
