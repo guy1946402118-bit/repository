@@ -12,6 +12,18 @@ dist
 dist-ssr
 *.local
 
+# Environment variables (keep .env.example!)
+.env
+!.env.example
+server/.env
+!server/.env.example
+
+# SQLite databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -22,3 +34,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# NPM Cache
+.npm-cache
+
+# Git Credentials (contains token)
+.git-credentials-store
+*credentials-store
+
+# Build output
+server/dist/
+*.tsbuildinfo
