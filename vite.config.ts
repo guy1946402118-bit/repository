@@ -21,17 +21,39 @@ export default defineConfig(({ mode }) => {
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
-        name: '成长仪表盘',
+        name: 'GrowthDashboard - 成长仪表盘',
         short_name: '成长仪表盘',
-        description: '可视化自我成长系统',
-        theme_color: '#667eea',
-        background_color: '#ffffff',
+        description: '可视化自我成长系统 - 打卡、目标、知识管理一体化平台',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         display: 'standalone',
-        start_url: '.'
+        orientation: 'portrait',
+        start_url: '/',
+        scope: '/',
+        icons: [
+          {
+            src: 'pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png'
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png'
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable'
+          }
+        ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -56,6 +78,33 @@ export default defineConfig(({ mode }) => {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365
               },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
+            urlPattern: /\/api\/health/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-health-cache',
+              expiration: {
+                maxEntries: 5,
+                maxAgeSeconds: 60
+              },
+              networkTimeoutSeconds: 3
+            }
+          },
+          {
+            urlPattern: /\/api\/.*/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-cache',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 5
+              },
+              networkTimeoutSeconds: 10,
               cacheableResponse: {
                 statuses: [0, 200]
               }

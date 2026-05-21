@@ -23,6 +23,7 @@ import { LifeFlowerPage } from './pages/LifeFlowerPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { SkillDepotPage } from './pages/SkillDepotPage';
+import { FocusPage } from './pages/FocusPage';
 import { ToastContainer } from './components/Toast';
 import { PushRegistration } from './components/PushRegistration';
 import { CommandPalette } from './components/CommandPalette';
@@ -133,6 +134,7 @@ function App() {
         <Route path="/push" element={<PrivateRoute><PushPage /></PrivateRoute>} />
         <Route path="/training" element={<PrivateRoute><TrainingPage /></PrivateRoute>} />
         <Route path="/checkin" element={<PrivateRoute><CheckInPage /></PrivateRoute>} />
+        <Route path="/focus" element={<PrivateRoute><FocusPage /></PrivateRoute>} />
         <Route path="/goals" element={<PrivateRoute><GoalsPage /></PrivateRoute>} />
         <Route path="/achievements" element={<PrivateRoute><AchievementsPage /></PrivateRoute>} />
         <Route path="/heatmap" element={<PrivateRoute><HeatmapPage /></PrivateRoute>} />

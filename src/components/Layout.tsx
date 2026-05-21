@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { type ReactNode, useState, useEffect, useCallback } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { NotificationCenter, useNotificationCenter } from './NotificationCenter';
@@ -23,6 +23,7 @@ const PRIVATE_NAV: NavItem[] = [
   { path: '/learning', label: '学习方法', icon: '📖', requireLogin: true },
   { path: '/notes', label: '知识库', icon: '📚', requireLogin: true },
   { path: '/checkin', label: '打卡', icon: '✅', requireLogin: true },
+  { path: '/focus', label: '专注', icon: '🍅', requireLogin: true },
   { path: '/goals', label: '目标', icon: '🎯', requireLogin: true },
   { path: '/achievements', label: '成就', icon: '🏆', requireLogin: true },
   { path: '/heatmap', label: '热力图', icon: '📊', requireLogin: true },
