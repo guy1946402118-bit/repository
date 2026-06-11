@@ -53,11 +53,27 @@ interface TooltipData {
 export function YearHeatmap({ data, year = new Date().getFullYear(), onDateClick }: YearHeatmapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<TooltipData | null>(null);
   const [hoveredCell, setHoveredCell] = useState<{ week: number; day: number } | null>(null);
+  const [scale, setScale] = useState(1);
 
   const canvasWidth = LABEL_WIDTH + WEEKS * (CELL_SIZE + CELL_GAP) + 20;
   const canvasHeight = LABEL_HEIGHT + DAYS * (CELL_SIZE + CELL_GAP) + 20;
+
+  useEffect(() => {
+    const updateScale = () => {
+      if (scrollContainerRef.current) {
+        const containerWidth = scrollContainerRef.current.clientWidth - 32;
+        const newScale = Math.min(1, containerWidth / canvasWidth);
+        setScale(newScale);
+      }
+    };
+
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, [canvasWidth]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -144,8 +160,8 @@ export function YearHeatmap({ data, year = new Date().getFullYear(), onDateClick
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) / scale;
+    const y = (e.clientY - rect.top) / scale;
 
     const week = Math.floor((x - LABEL_WIDTH) / (CELL_SIZE + CELL_GAP));
     const day = Math.floor((y - LABEL_HEIGHT) / (CELL_SIZE + CELL_GAP));
@@ -201,23 +217,27 @@ export function YearHeatmap({ data, year = new Date().getFullYear(), onDateClick
         </div>
         <div style={{
           display: 'flex',
-          gap: '16px',
-          fontSize: '12px',
+          gap: '12px',
+          fontSize: '11px',
           color: 'rgba(255,255,255,0.6)',
           fontFamily: "'Courier New', monospace",
+          flexWrap: 'wrap',
         }}>
-          <span>🔥 最长连续 <b style={{ color: '#00ff88' }}>{maxStreak}</b> 天</span>
-          <span>📊 活跃 <b style={{ color: '#00ff88' }}>{totalDays}</b> 天</span>
-          <span>✅ 总打卡 <b style={{ color: '#00ff88' }}>{totalCheckIns}</b> 次</span>
+          <span>🔥 <b style={{ color: '#00ff88' }}>{maxStreak}</b> 天</span>
+          <span>📊 <b style={{ color: '#00ff88' }}>{totalDays}</b> 天</span>
+          <span>✅ <b style={{ color: '#00ff88' }}>{totalCheckIns}</b> 次</span>
         </div>
       </div>
 
-      <div style={{
-        background: 'rgba(255,255,255,0.02)',
-        borderRadius: '12px',
-        padding: '16px',
-        overflow: 'auto',
-      }}>
+      <div
+        ref={scrollContainerRef}
+        style={{
+          background: 'rgba(255,255,255,0.02)',
+          borderRadius: '12px',
+          padding: '16px',
+          overflow: 'hidden',
+        }}
+      >
         <canvas
           ref={canvasRef}
           width={canvasWidth}
@@ -225,7 +245,14 @@ export function YearHeatmap({ data, year = new Date().getFullYear(), onDateClick
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onClick={handleClick}
-          style={{ cursor: 'pointer', display: 'block' }}
+          style={{
+            cursor: 'pointer',
+            display: 'block',
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            width: canvasWidth,
+            height: canvasHeight,
+          }}
         />
       </div>
 

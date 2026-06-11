@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
@@ -131,20 +131,20 @@ export function DashboardBlogPage() {
         else if (userAgent.includes('Android')) { os = 'Android'; device = 'mobile'; }
         else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) { os = 'iOS'; device = userAgent.includes('iPad') ? 'tablet' : 'mobile'; }
 
-        await fetch('/api/visitors/record', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ip: 'localhost',
-            path: window.location.pathname,
-            browser,
-            os,
-            device,
-            country: '本地',
-            city: 'localhost',
-          }),
+        const result = await visitorApi.record({
+          ip: 'localhost',
+          path: window.location.pathname,
+          browser,
+          os,
+          device,
+          country: '本地',
+          city: 'localhost',
         });
-      } catch { /* ignore */ }
+        
+        console.log('[Visitor] 访问记录已保存:', result);
+      } catch (err) {
+        console.warn('[Visitor] 访问记录保存失败:', err);
+      }
     };
     recordVisit();
   }, []);
@@ -158,17 +158,17 @@ export function DashboardBlogPage() {
       try { await userApi.syncPoints(); } catch { /* ignore */ }
 
       const results = await Promise.all([
-        userApi.getRankings().catch(() => null),
-        blogApi.getTags().catch(() => null),
-        userApi.getStats().catch(() => null),
-        blogApi.getStats().catch(() => null),
-        checkInApi.getTodayCount().catch(() => null),
-        visitorApi.getStats().catch(() => null),
-        visitorApi.getRecent(10).catch(() => null),
-        checkInApi.getWeekly().catch(() => null),
-        checkInApi.getStats().catch(() => null),
-        userApi.getActiveGoals().catch(() => null),
-        notificationApi.getUnreadCount().catch(() => null),
+        userApi.getRankings().catch((e) => { console.warn('[Init] getRankings failed:', e); return null; }),
+        blogApi.getTags().catch((e) => { console.warn('[Init] getTags failed:', e); return null; }),
+        userApi.getStats().catch((e) => { console.warn('[Init] getUserStats failed:', e); return null; }),
+        blogApi.getStats().catch((e) => { console.warn('[Init] getBlogStats failed:', e); return null; }),
+        checkInApi.getTodayCount().catch((e) => { console.warn('[Init] getTodayCount failed:', e); return null; }),
+        visitorApi.getStats().catch((e) => { console.warn('[Init] getVisitorStats failed:', e); return null; }),
+        visitorApi.getRecent(10).catch((e) => { console.warn('[Init] getRecentVisitors failed:', e); return null; }),
+        checkInApi.getWeekly().catch((e) => { console.warn('[Init] getWeekly failed:', e); return null; }),
+        checkInApi.getStats().catch((e) => { console.warn('[Init] getCheckInStats failed:', e); return null; }),
+        userApi.getActiveGoals().catch((e) => { console.warn('[Init] getActiveGoals failed:', e); return null; }),
+        notificationApi.getUnreadCount().catch((e) => { console.warn('[Init] getUnreadCount failed:', e); return null; }),
       ]);
 
       if (!mounted) return;
@@ -176,12 +176,20 @@ export function DashboardBlogPage() {
       const [rankings, blogTags, userStats, blogStats, tc,
         visitorStats, recentVisitors, weekly, checkInStats, activeGoals] = results;
 
+      console.log('[Init] visitorStats:', visitorStats);
+      console.log('[Init] recentVisitors:', recentVisitors);
+
       if (rankings) setRankingUsers(rankings.sort((a: any, b: any) => b.points - a.points).slice(0, 5).map((u: any) => ({ ...u, rank: getRankByPoints(u.points) })));
       if (blogTags) setTags(blogTags as any);
       if (userStats) setUserStats(userStats as any);
       if (blogStats) setBlogStats(blogStats as any);
       if (tc) setTodayCheckInCount((tc as any).todayCount);
-      if (visitorStats) setVisitorStats(visitorStats as any);
+      if (visitorStats) {
+        console.log('[Init] Setting visitorStats:', visitorStats);
+        setVisitorStats(visitorStats as any);
+      } else {
+        console.warn('[Init] visitorStats is null, using default');
+      }
       if (recentVisitors) setRecentVisitors(recentVisitors as any);
       if (weekly) {
         const w = weekly as any[];

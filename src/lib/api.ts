@@ -119,6 +119,8 @@ export const visitorApi = {
   getRecent: (limit = 20) => api.get<any[]>(`/visitors/recent?limit=${limit}`),
   getStats: () => api.get<any>('/visitors/stats'),
   clear: () => api.delete('/visitors/clear'),
+  record: (data: { ip?: string; country?: string; city?: string; device?: string; browser?: string; os?: string; path?: string }) => 
+    api.post<{ success: boolean; id: string }>('/visitors/record', data),
 };
 
 export interface User {

@@ -402,5 +402,67 @@ npm run build
 
 ---
 
-*Built with ❤️ using TRAE IDE — 从"再做一次"到"以后都更容易"*  
-*Last Updated: 2026-05-12 | Version: 3.0*
+## 十二、跨平台说明
+
+### 12.1 Windows → Kali Linux 迁移
+
+已完成以下适配：
+- ✅ 所有硬编码路径已替换为 `path.join(__dirname, ...)`
+- ✅ 新增 Bash 脚本（.sh）替代 PowerShell 脚本（.ps1）
+- ✅ Git 配置已完成 Personal Access Token 认证
+- ✅ 测试通过：前后端正常启动
+
+### 12.2 脚本使用
+
+**Kali Linux / Linux / macOS**：
+```bash
+# 技能管理
+./scripts/skills.sh
+
+# 安装 Agency Agents
+./scripts/install-agency-agents.sh
+
+# 安装 PentAGI
+./scripts/install-pentagi.sh
+```
+
+**Windows**：
+```powershell
+# 技能管理
+.\scripts\skills.ps1
+
+# 其他脚本同理
+```
+
+---
+
+## 十三、Git 工作流程
+
+### 13.1 配置认证
+
+已配置 Personal Access Token（PAT）方式：
+- 认证方式：PAT（已保存）
+
+### 13.2 常用命令
+
+```bash
+# 查看状态
+git status
+
+# 添加文件
+git add .
+
+# 提交
+git commit -m "描述你的修改"
+
+# 推送到 GitHub
+git push origin main
+
+# 拉取更新
+git pull origin main
+```
+
+---
+
+*使用 TRAE IDE 用心构建 ❤️ — 从"再做一次"到"以后都更容易"*
+*最后更新：2026-05-17 | 版本：3.1*

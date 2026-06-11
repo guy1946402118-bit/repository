@@ -481,3 +481,15 @@ model CustomQuote {
   @@index([userId])
   @@index([category])
 }
+
+model UserSettings {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@unique([userId, key])
+}

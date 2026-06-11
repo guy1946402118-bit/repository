@@ -82,14 +82,16 @@ export function FocusPage() {
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+    <div style={{ padding: '24px 16px', maxWidth: '1200px', margin: '0 auto' }}>
       <div style={{
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         marginBottom: '24px',
+        flexWrap: 'wrap',
+        gap: '12px',
       }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#fff' }}>
+        <h1 style={{ fontSize: 'clamp(18px, 5vw, 24px)', fontWeight: '700', color: '#fff' }}>
           🎯 专注中心
         </h1>
         <ExportButton
@@ -104,28 +106,32 @@ export function FocusPage() {
 
       <div style={{
         display: 'flex',
-        gap: '8px',
+        gap: '6px',
         marginBottom: '24px',
         borderBottom: '1px solid rgba(255,255,255,0.1)',
         paddingBottom: '12px',
+        overflowX: 'auto',
+        WebkitOverflowScrolling: 'touch',
       }}>
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             style={{
-              padding: '10px 20px',
+              padding: '10px 16px',
               borderRadius: '8px',
               border: activeTab === tab.key ? '1px solid #00ff88' : '1px solid transparent',
               background: activeTab === tab.key ? 'rgba(0,255,136,0.1)' : 'transparent',
               color: activeTab === tab.key ? '#00ff88' : 'rgba(255,255,255,0.6)',
-              fontSize: '14px',
+              fontSize: '13px',
               fontWeight: '600',
               cursor: 'pointer',
               fontFamily: "'Courier New', monospace",
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}
           >
             {tab.icon} {tab.label}
@@ -136,7 +142,7 @@ export function FocusPage() {
       <div style={{
         background: 'rgba(255,255,255,0.02)',
         borderRadius: '16px',
-        padding: '24px',
+        padding: '24px 16px',
       }}>
         {activeTab === 'focus' && (
           <div style={{ maxWidth: '400px', margin: '0 auto' }}>

@@ -486,8 +486,8 @@
 
 ---
 
-*Built with ❤️ using TRAE IDE*  
-*Last Updated: 2026-05-12*
+*使用 TRAE IDE 用心构建 ❤️*
+*最后更新：2026-05-12*
 
 ---
 

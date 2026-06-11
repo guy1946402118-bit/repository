@@ -16,9 +16,11 @@ import notificationRouter from './routes/notifications.js';
 import followRouter from './routes/follows.js';
 import goalRouter from './routes/goal.js';
 import skillRouter from './routes/skills.js';
+import pushRouter from './routes/push.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import knowledgeRouter from './routes/knowledge.js';
 import quoteRouter from './routes/quote.js';
+import { startScheduler } from './services/pushScheduler.js';
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -99,6 +101,7 @@ app.use((req, res, next) => {
   next();
 });
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 app.use(cors({
   origin: '*',
@@ -127,6 +130,7 @@ app.use('/api/notifications', notificationRouter);
 app.use('/api/follows', followRouter);
 app.use('/api/goals', goalRouter);
 app.use('/api/skills', skillRouter);
+app.use('/api/push', pushRouter);
 app.use('/api/knowledge', knowledgeRouter);
 app.use('/api/quotes', quoteRouter);
 
@@ -199,13 +203,32 @@ app.post('/test-login', async (req, res) => {
 
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+import os from 'os';
+
+function getLocalIP(): string {
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    const nets = interfaces[name];
+    if (!nets) continue;
+    for (const net of nets) {
+      if (net.family === 'IPv4' && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+  return '127.0.0.1';
+}
+
+const LOCAL_IP = getLocalIP();
+
+app.listen(Number(PORT), HOST, () => {
   console.log('\n╔══════════════════════════════════════════════════╗');
   console.log(`║  🚀 GrowthDashboard API Server                  ║`);
   console.log(`║  ${new Date().toISOString().replace('T', ' ').slice(0, 19).padEnd(46)}║`);
   console.log('╠══════════════════════════════════════════════════╣');
   console.log(`║  🔗 Local:   http://localhost:${String(PORT).padEnd(28)}║`);
-  console.log(`║  🔗 Health:  http://localhost:${PORT}/api/health${''.padEnd(19)}║`);
+  console.log(`║  🔗 Network: http://${LOCAL_IP}:${PORT}${''.padEnd(32 - LOCAL_IP.length - String(PORT).length)}║`);
+  console.log(`║  💚 Health:  http://localhost:${PORT}/api/health${''.padEnd(19)}║`);
   console.log(`║  📦 Env:     ${process.env.NODE_ENV || 'development'.padEnd(35)}║`);
   console.log(`║  🗄️  DB:      Prisma (SQLite)${''.padEnd(29)}║`);
   console.log('╠══════════════════════════════════════════════════╣');
@@ -218,7 +241,12 @@ app.listen(PORT, () => {
   console.log('║    GET  /api/goals                 目标管理        ║');
   console.log('║    GET  /api/rewards               积分商城        ║');
   console.log('║    GET  /api/knowledge              知识图谱        ║');
+  console.log('║    POST /api/push/email            邮件推送        ║');
+  console.log('║    POST /api/push/sms              短信推送        ║');
+  console.log('║    POST /api/push/wechat           微信推送        ║');
   console.log('╚══════════════════════════════════════════════════╝\n');
+
+  startScheduler();
 });
 
 process.on('SIGINT', async () => {

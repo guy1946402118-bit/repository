@@ -109,8 +109,8 @@ winver
    ```
 
 2. **下载 MSI 安装包**
-   - 找到 **Latest release**
-   - 找到 **Assets** 展开
+   - 找到 **最新版本（Latest release）**
+   - 找到 **资源文件（Assets）** 展开
    - 下载 `PowerShell-7.x.x-win-x64.msi`（64位系统）
 
 3. **运行安装程序**

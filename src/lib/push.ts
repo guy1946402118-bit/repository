@@ -159,7 +159,7 @@ export async function sendEmail(config: PushConfig['emailConfig'], summary: Dail
   const htmlContent = summary.message.replace(/\n/g, '<br>');
   
   try {
-    const response = await fetch('/api/send-email', {
+    const response = await fetch('/api/push/email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -173,15 +173,12 @@ export async function sendEmail(config: PushConfig['emailConfig'], summary: Dail
       })
     });
     
-    if (response.ok) {
-      return { success: true, message: '邮件已发送' };
-    } else {
-      return { success: false, message: '邮件发送失败' };
-    }
+    const result = await response.json();
+    return result;
   } catch (error) {
     return { 
       success: false, 
-      message: '邮件发送需要配合后端服务。请配置服务端 API，或使用浏览器通知功能。' 
+      message: '邮件发送失败，请检查网络连接' 
     };
   }
 }
@@ -194,7 +191,7 @@ export async function sendSms(config: PushConfig['smsConfig'], summary: DailySum
   const shortMessage = summary.message.slice(0, 300);
   
   try {
-    const response = await fetch('/api/send-sms', {
+    const response = await fetch('/api/push/sms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -210,15 +207,12 @@ export async function sendSms(config: PushConfig['smsConfig'], summary: DailySum
       })
     });
     
-    if (response.ok) {
-      return { success: true, message: '短信已发送' };
-    } else {
-      return { success: false, message: '短信发送失败' };
-    }
+    const result = await response.json();
+    return result;
   } catch (error) {
     return { 
       success: false, 
-      message: '短信发送需要配合后端服务。请配置服务端 API，或使用浏览器通知功能。' 
+      message: '短信发送失败，请检查网络连接' 
     };
   }
 }

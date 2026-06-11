@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { useCheckInStore } from '../stores/checkInStore';
-import { generateDailySummary, sendWebPush, sendToWechat, DEFAULT_PUSH_CONFIG, type PushConfig, type DailySummary } from '../lib/push';
+import { generateDailySummary, sendWebPush, sendToWechat, sendEmail, sendSms, DEFAULT_PUSH_CONFIG, type PushConfig, type DailySummary } from '../lib/push';
 import { getRankByPoints } from '../lib/ranks';
 import { noteApi, checkInApi } from '../lib/api';
 import { Confetti } from '../components/Confetti';
@@ -26,6 +26,8 @@ export function PushPage() {
   const [preview, setPreview] = useState<DailySummary | null>(null);
   const [sendStatus, setSendStatus] = useState('');
   const [showConfetti, setShowConfetti] = useState(false);
+  const [showEmailConfig, setShowEmailConfig] = useState(false);
+  const [showSmsConfig, setShowSmsConfig] = useState(false);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -70,10 +72,18 @@ export function PushPage() {
     setSendStatus('发送中...');
     let result = { success: false, message: '' };
     switch (config.pushType) {
-      case 'webpush': result = await sendWebPush(config, preview); break;
-      case 'wechat': result = config.wechatWebhook ? await sendToWechat(config.wechatWebhook, preview) : { success: false, message: '请配置 Webhook' }; break;
-      case 'email': result = { success: false, message: '邮件需后端支持' }; break;
-      case 'sms': result = { success: false, message: '短信需后端支持' }; break;
+      case 'webpush': 
+        result = await sendWebPush(config, preview); 
+        break;
+      case 'wechat': 
+        result = config.wechatWebhook ? await sendToWechat(config.wechatWebhook, preview) : { success: false, message: '请配置 Webhook' }; 
+        break;
+      case 'email': 
+        result = config.emailConfig ? await sendEmail(config.emailConfig, preview) : { success: false, message: '请配置邮箱' }; 
+        break;
+      case 'sms': 
+        result = config.smsConfig ? await sendSms(config.smsConfig, preview) : { success: false, message: '请配置短信' }; 
+        break;
     }
     setSendStatus(result.message);
     if (result.success) setShowConfetti(true);
@@ -86,6 +96,24 @@ export function PushPage() {
     { key: 'email', label: '📧 邮箱', desc: '需SMTP' },
     { key: 'sms', label: '📱 短信', desc: '需短信服务' },
   ];
+
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.15)',
+    background: 'rgba(0,0,0,0.3)',
+    color: '#fff',
+    fontSize: '13px',
+    boxSizing: 'border-box' as const,
+  };
+
+  const labelStyle = {
+    fontSize: '12px',
+    color: 'rgba(255,255,255,0.4)',
+    marginBottom: '6px',
+    display: 'block',
+  };
 
   return (
     <div style={{ padding: '0 0 40px' }}>
@@ -118,10 +146,150 @@ export function PushPage() {
 
         {config.pushType === 'wechat' && (
           <div style={{ marginBottom: '14px' }}>
-            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginBottom: '6px' }}>Webhook 地址</div>
-            <input value={config.wechatWebhook || ''} onChange={e => update({ wechatWebhook: e.target.value })} placeholder="https://qyapi.weixin.qq.com/..." style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.3)', color: '#fff', fontSize: '13px', boxSizing: 'border-box' }} />
+            <label style={labelStyle}>Webhook 地址</label>
+            <input 
+              value={config.wechatWebhook || ''} 
+              onChange={e => update({ wechatWebhook: e.target.value })} 
+              placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx" 
+              style={inputStyle} 
+            />
           </div>
         )}
+
+        {config.pushType === 'email' && (
+          <div style={{ marginBottom: '14px' }}>
+            <div 
+              onClick={() => setShowEmailConfig(!showEmailConfig)}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', marginBottom: showEmailConfig ? '12px' : 0 }}
+            >
+              <span style={{ fontSize: '13px', color: '#00f0ff' }}>📧 邮箱配置 {config.emailConfig?.toEmail ? `(${config.emailConfig.toEmail})` : ''}</span>
+              <span style={{ color: 'rgba(255,255,255,0.5)' }}>{showEmailConfig ? '▼' : '▶'}</span>
+            </div>
+            {showEmailConfig && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>SMTP 服务器</label>
+                  <input 
+                    value={config.emailConfig?.smtpHost || ''} 
+                    onChange={e => update({ emailConfig: { ...config.emailConfig, smtpHost: e.target.value, smtpPort: config.emailConfig?.smtpPort || 587, email: config.emailConfig?.email || '', password: config.emailConfig?.password || '', toEmail: config.emailConfig?.toEmail || '' } })} 
+                    placeholder="smtp.gmail.com" 
+                    style={inputStyle} 
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={labelStyle}>端口</label>
+                    <input 
+                      type="number"
+                      value={config.emailConfig?.smtpPort || 587} 
+                      onChange={e => update({ emailConfig: { ...config.emailConfig, smtpPort: parseInt(e.target.value) || 587, smtpHost: config.emailConfig?.smtpHost || '', email: config.emailConfig?.email || '', password: config.emailConfig?.password || '', toEmail: config.emailConfig?.toEmail || '' } })} 
+                      placeholder="587" 
+                      style={inputStyle} 
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>发件邮箱</label>
+                    <input 
+                      value={config.emailConfig?.email || ''} 
+                      onChange={e => update({ emailConfig: { ...config.emailConfig, email: e.target.value, smtpHost: config.emailConfig?.smtpHost || '', smtpPort: config.emailConfig?.smtpPort || 587, password: config.emailConfig?.password || '', toEmail: config.emailConfig?.toEmail || '' } })} 
+                      placeholder="your@email.com" 
+                      style={inputStyle} 
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label style={labelStyle}>邮箱密码/授权码</label>
+                  <input 
+                    type="password"
+                    value={config.emailConfig?.password || ''} 
+                    onChange={e => update({ emailConfig: { ...config.emailConfig, password: e.target.value, smtpHost: config.emailConfig?.smtpHost || '', smtpPort: config.emailConfig?.smtpPort || 587, email: config.emailConfig?.email || '', toEmail: config.emailConfig?.toEmail || '' } })} 
+                    placeholder="授权码或密码" 
+                    style={inputStyle} 
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>收件邮箱</label>
+                  <input 
+                    value={config.emailConfig?.toEmail || ''} 
+                    onChange={e => update({ emailConfig: { ...config.emailConfig, toEmail: e.target.value, smtpHost: config.emailConfig?.smtpHost || '', smtpPort: config.emailConfig?.smtpPort || 587, email: config.emailConfig?.email || '', password: config.emailConfig?.password || '' } })} 
+                    placeholder="target@email.com" 
+                    style={inputStyle} 
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {config.pushType === 'sms' && (
+          <div style={{ marginBottom: '14px' }}>
+            <div 
+              onClick={() => setShowSmsConfig(!showSmsConfig)}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', marginBottom: showSmsConfig ? '12px' : 0 }}
+            >
+              <span style={{ fontSize: '13px', color: '#00f0ff' }}>📱 短信配置 {config.smsConfig?.toNumber ? `(${config.smsConfig.toNumber})` : ''}</span>
+              <span style={{ color: 'rgba(255,255,255,0.5)' }}>{showSmsConfig ? '▼' : '▶'}</span>
+            </div>
+            {showSmsConfig && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>服务商</label>
+                  <select 
+                    value={config.smsConfig?.provider || 'aliyun'} 
+                    onChange={e => update({ smsConfig: { ...config.smsConfig, provider: e.target.value as any, toNumber: config.smsConfig?.toNumber || '', accessKeyId: config.smsConfig?.accessKeyId || '', accessKeySecret: config.smsConfig?.accessKeySecret || '' } })} 
+                    style={{ ...inputStyle, background: 'rgba(0,0,0,0.5)' }}
+                  >
+                    <option value="aliyun">阿里云</option>
+                    <option value="tencent">腾讯云</option>
+                    <option value="twilio">Twilio</option>
+                  </select>
+                </div>
+                {config.smsConfig?.provider === 'aliyun' && (
+                  <>
+                    <div>
+                      <label style={labelStyle}>AccessKeyId</label>
+                      <input 
+                        value={config.smsConfig?.accessKeyId || ''} 
+                        onChange={e => update({ smsConfig: { ...config.smsConfig, accessKeyId: e.target.value, provider: 'aliyun', toNumber: config.smsConfig?.toNumber || '', accessKeySecret: config.smsConfig?.accessKeySecret || '' } })} 
+                        placeholder="LTAI..." 
+                        style={inputStyle} 
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>AccessKeySecret</label>
+                      <input 
+                        type="password"
+                        value={config.smsConfig?.accessKeySecret || ''} 
+                        onChange={e => update({ smsConfig: { ...config.smsConfig, accessKeySecret: e.target.value, provider: 'aliyun', toNumber: config.smsConfig?.toNumber || '', accessKeyId: config.smsConfig?.accessKeyId || '' } })} 
+                        placeholder="Secret" 
+                        style={inputStyle} 
+                      />
+                    </div>
+                  </>
+                )}
+                <div>
+                  <label style={labelStyle}>手机号码</label>
+                  <input 
+                    value={config.smsConfig?.toNumber || ''} 
+                    onChange={e => update({ smsConfig: { ...config.smsConfig, toNumber: e.target.value, provider: config.smsConfig?.provider || 'aliyun', accessKeyId: config.smsConfig?.accessKeyId || '', accessKeySecret: config.smsConfig?.accessKeySecret || '' } })} 
+                    placeholder="13800138000" 
+                    style={inputStyle} 
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div style={{ marginBottom: '14px' }}>
+          <label style={labelStyle}>推送时间</label>
+          <input 
+            type="time"
+            value={config.dailySummaryTime} 
+            onChange={e => update({ dailySummaryTime: e.target.value })} 
+            style={{ ...inputStyle, width: '150px' }} 
+          />
+        </div>
 
         <div style={{ marginBottom: '14px' }}>
           <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginBottom: '8px' }}>推送内容</div>
@@ -154,7 +322,7 @@ export function PushPage() {
         <button onClick={handleSend} disabled={!config.enabled} style={{ width: '100%', padding: '11px', borderRadius: '8px', border: 'none', background: config.enabled ? '#ff00aa' : 'rgba(255,255,255,0.08)', color: config.enabled ? '#fff' : 'rgba(255,255,255,0.3)', fontSize: '13px', fontWeight: '600', cursor: config.enabled ? 'pointer' : 'not-allowed' }}>
           🚀 立即发送
         </button>
-        {sendStatus && <div style={{ marginTop: '10px', textAlign: 'center', fontSize: '13px', color: '#00f0ff' }}>{sendStatus}</div>}
+        {sendStatus && <div style={{ marginTop: '10px', textAlign: 'center', fontSize: '13px', color: sendStatus.includes('成功') ? '#00ff88' : '#ff6b9d' }}>{sendStatus}</div>}
       </div>
     </div>
   );
