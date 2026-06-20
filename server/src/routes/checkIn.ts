@@ -5,7 +5,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
 
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 const POINTS_MAP: Record<string, number> = {
   HEALTH: 10,
@@ -19,7 +19,7 @@ router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
   const { category, startTime, endTime } = req.query;
   
-  const where: any = { userId: req.userId };
+  const where: unknown = { userId: req.userId };
   if (category) where.category = category;
   if (startTime || endTime) {
     where.timestamp = {};
@@ -126,8 +126,7 @@ router.get('/weekly', authenticate, asyncHandler(async (req: AuthRequest, res) =
   const weekAgo = new Date(today);
   weekAgo.setDate(weekAgo.getDate() - 6);
 
-  const days: { day: string; points: number; count: number }[] = [];
-  const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+  const days: { date: string; points: number; count: number }[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
@@ -138,9 +137,34 @@ router.get('/weekly', authenticate, asyncHandler(async (req: AuthRequest, res) =
       where: { userId: req.userId, timestamp: { gte: d, lt: nextD } },
     });
     const points = dayCheckIns.reduce((s, c) => s + c.points, 0);
-    days.push({ day: dayNames[d.getDay()], points, count: dayCheckIns.length });
+    days.push({ date: d.toLocaleDateString('en-CA'), points, count: dayCheckIns.length });
   }
   res.json(days);
+}));
+
+router.get('/weekly-global', asyncHandler(async (req, res) => {
+  const prisma = new PrismaClient();
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const days: { date: string; points: number; count: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const nextD = new Date(d);
+      nextD.setDate(nextD.getDate() + 1);
+
+      const dayCheckIns = await prisma.checkIn.findMany({
+        where: { timestamp: { gte: d, lt: nextD } },
+      });
+      const points = dayCheckIns.reduce((s, c) => s + c.points, 0);
+      days.push({ date: d.toLocaleDateString('en-CA'), points, count: dayCheckIns.length });
+    }
+    res.json(days);
+  } finally {
+    await prisma.$disconnect();
+  }
 }));
 
 router.get('/heatmap', authenticate, asyncHandler(async (req: AuthRequest, res) => {

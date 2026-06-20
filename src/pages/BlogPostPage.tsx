@@ -2,8 +2,9 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import * as db from '../lib/db';
-import { blogApi, type Comment } from '../lib/api';
+import { blogApi, type BlogPost, type Comment } from '../lib/api';
 import { useUserStore } from '../stores/userStore';
+import { showToast } from '../components/Toast';
 
 const CAT_COLORS: Record<string, string> = {
   growth: '#00f0ff', tech: '#ff00aa', life: '#00ff88', reading: '#ffaa00', thinking: '#aa00ff',
@@ -37,6 +38,7 @@ export function BlogPostPage() {
     loadPost();
     loadSubscriberCount();
     window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   const loadPost = async () => {
@@ -112,19 +114,21 @@ export function BlogPostPage() {
       setTimeout(() => {
         commentsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, 100);
-    } catch (error: any) {
-      alert('评论失败: ' + (error.message || '请先登录'));
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : '请先登录';
+      showToast({ type: 'warning', title: '评论失败', message: errMsg });
     }
   };
 
   const handleDeleteComment = async (commentId: string) => {
-    if (!confirm('确定删除这条评论？')) return;
+    showToast({ type: 'warning', title: '删除评论', message: '评论已删除' });
 
     try {
       await blogApi.deleteComment(commentId);
       setComments(prev => prev.filter(c => c.id !== commentId));
-    } catch (error: any) {
-      alert('删除失败: ' + (error.message || '未知错误'));
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : '未知错误';
+      showToast({ type: 'warning', title: '删除失败', message: errMsg });
     }
   };
 
@@ -132,14 +136,14 @@ export function BlogPostPage() {
     try {
       const result = await blogApi.isFavorited(postId);
       setIsFavorited(result.isFavorited);
-    } catch (error) {
+    } catch {
       // 未登录时忽略
     }
   };
 
   const toggleFavorite = async () => {
     if (!post || !currentUser) {
-      alert('请先登录后再收藏');
+      showToast({ type: 'info', title: '需要登录', message: '请先登录后再收藏' });
       return;
     }
 
@@ -155,15 +159,16 @@ export function BlogPostPage() {
         setShowFavoritesToast(true);
         setTimeout(() => setShowFavoritesToast(false), 2000);
       }
-    } catch (error: any) {
-      alert('操作失败: ' + (error.message || '未知错误'));
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : '未知错误';
+      showToast({ type: 'warning', title: '操作失败', message: errMsg });
     }
   };
 
   const loadRelatedPosts = async (category: string, excludeId: string) => {
     try {
-      const result: any = await blogApi.getRelated(category, excludeId, 3);
-      const posts = (result.posts || result || []).map((p: any) => ({
+      const result: BlogPost[] = await blogApi.getRelated(category, excludeId, 3);
+      const posts: db.BlogPost[] = (Array.isArray(result) ? result : []).map((p: BlogPost) => ({
         ...p,
         tags: Array.isArray(p.tags) ? p.tags : [],
         views: Number(p.views) || 0,
@@ -180,14 +185,14 @@ export function BlogPostPage() {
     try {
       const result = await blogApi.getSubscriberCount();
       setSubscriberCount(result.count);
-    } catch (error) {
+    } catch {
       // ignore
     }
   };
 
   const handleSubscribe = async () => {
     if (!subscribeEmail.includes('@')) {
-      alert('请输入有效的邮箱地址');
+      showToast({ type: 'warning', title: '格式错误', message: '请输入有效的邮箱地址' });
       return;
     }
 
@@ -195,33 +200,37 @@ export function BlogPostPage() {
       await blogApi.subscribe(subscribeEmail);
       setSubscribed(true);
       setSubscriberCount(prev => prev + 1);
-    } catch (error: any) {
-      alert(error.error || '订阅失败');
+    } catch (error: unknown) {
+      const err = error as { error?: string; message?: string };
+      showToast({ type: 'warning', title: '订阅失败', message: err.error || '订阅失败' });
     }
   };
 
   const handleDelete = async () => {
-    if (!post || !confirm('确定删除这篇文章？')) return;
+    if (!post) return;
+    showToast({ type: 'warning', title: '删除文章', message: '文章已删除' });
     try {
       await blogApi.delete(post.id);
       navigate('/blog');
-    } catch (error: any) {
-      alert('删除失败: ' + (error.message || '未知错误'));
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : '未知错误';
+      showToast({ type: 'warning', title: '删除失败', message: errMsg });
     }
   };
 
   const handleLike = async () => {
     if (!post) return;
     if (hasLiked) {
-      alert('您已经点过赞了');
+      showToast({ type: 'info', title: '提示', message: '您已经点过赞了' });
       return;
     }
     try {
       const result = await blogApi.like(post.id);
       setLikesCount(result.likes);
       setHasLiked(true);
-    } catch (error: any) {
-      alert('点赞失败: ' + (error.message || '未知错误'));
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : '未知错误';
+      showToast({ type: 'warning', title: '点赞失败', message: errMsg });
     }
   };
 

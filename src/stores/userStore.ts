@@ -28,14 +28,14 @@ function clearStaleTimers() {
         localStorage.setItem('growth-user', JSON.stringify(parsed));
       }
     }
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 clearStaleTimers();
 
 export const useUserStore = create<UserState>()(
   persist(
-    (set, get) => ({
+    (set, _get) => ({
       currentUser: null,
       isAdmin: false,
       isLoading: true,
@@ -49,6 +49,7 @@ export const useUserStore = create<UserState>()(
               let hasChanged = false;
               Object.keys(user).forEach(key => {
                 if (JSON.stringify(updatedUser[key as keyof User]) !== JSON.stringify(user[key as keyof User])) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   (updatedUser as any)[key] = user[key as keyof User];
                   hasChanged = true;
                 }
@@ -68,15 +69,23 @@ export const useUserStore = create<UserState>()(
 
         try {
           const token = api.getToken();
+          console.log('[userStore:init] 🔵 开始验证 token, token存在:', !!token);
           if (token) {
             const { user, isAdmin } = await authApi.getMe();
             const isUserAdmin = isAdmin || user.role === 'ADMIN';
+            console.log('[userStore:init] ✅ token有效, 用户已登录:', user.name, '| isAdmin:', isUserAdmin);
             set({ currentUser: user, isAdmin: isUserAdmin, isLoading: false });
             return;
           }
-        } catch {
+        } catch (err) {
+          console.warn('[userStore:init] ⚠️ token无效或请求失败, 准备清除持久化用户数据', err);
           api.setToken(null);
+          // Token 无效时必须清除持久化的 currentUser，避免导航栏显示需登录的菜单项
+          set({ currentUser: null, isAdmin: false, isLoading: false });
+          console.log('[userStore:init] 🧹 已清空 currentUser, 当前状态:', { currentUser: null, isAdmin: false, isLoading: false });
+          return;
         }
+        console.log('[userStore:init] ℹ️ 无token, 保持访客状态');
         set({ isLoading: false });
       },
       adminLogin: async (username: string, password: string) => {

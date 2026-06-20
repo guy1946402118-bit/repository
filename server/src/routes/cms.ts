@@ -7,7 +7,7 @@ const router = Router();
 const prisma = new PrismaClient();
 const JWT_SECRET = 'your-secret-key';
 
-const requireAdmin = async (req: AuthRequest, res: Response, next: Function) => {
+const requireAdmin = async (req: AuthRequest, res: Response, next: import('express').NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -36,7 +36,7 @@ router.get('/users', requireAdmin, async (req: AuthRequest, res: Response) => {
       orderBy: { points: 'desc' },
     });
     res.json(users);
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch users' });
   }
 });
@@ -47,7 +47,7 @@ router.get('/posts', requireAdmin, async (req: AuthRequest, res: Response) => {
       orderBy: { publishedAt: 'desc' },
     });
     res.json({ posts, pagination: { page: 1, limit: posts.length, total: posts.length, totalPages: 1 } });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch posts' });
   }
 });
@@ -59,7 +59,7 @@ router.post('/users', requireAdmin, async (req: AuthRequest, res: Response) => {
       data: { name, points },
     });
     res.json(user);
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to create user' });
   }
 });
@@ -68,7 +68,7 @@ router.put('/users/:id', requireAdmin, async (req: AuthRequest, res: Response) =
   try {
     const { id } = req.params;
     const { name, points, avatar, role } = req.body;
-    const updateData: any = {};
+    const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
     if (points !== undefined) updateData.points = points;
     if (avatar !== undefined) updateData.avatar = avatar;
@@ -78,7 +78,7 @@ router.put('/users/:id', requireAdmin, async (req: AuthRequest, res: Response) =
       data: updateData,
     });
     res.json(user);
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to update user' });
   }
 });
@@ -88,7 +88,7 @@ router.delete('/users/:id', requireAdmin, async (req: AuthRequest, res: Response
     const { id } = req.params;
     await prisma.user.delete({ where: { id: String(id) } });
     res.json({ success: true });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to delete user' });
   }
 });
@@ -100,7 +100,7 @@ router.get('/checkins', requireAdmin, async (req: AuthRequest, res: Response) =>
       take: 100,
     });
     res.json(checkins);
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch checkins' });
   }
 });
@@ -114,7 +114,7 @@ router.put('/posts/:id', requireAdmin, async (req: AuthRequest, res: Response) =
       data: { isPublished },
     });
     res.json({ success: true });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to update post' });
   }
 });
@@ -124,7 +124,7 @@ router.delete('/posts/:id', requireAdmin, async (req: AuthRequest, res: Response
     const { id } = req.params;
     await prisma.blogPost.delete({ where: { id: String(id) } });
     res.json({ success: true });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed to delete post' });
   }
 });

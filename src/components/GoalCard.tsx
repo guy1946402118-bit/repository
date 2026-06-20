@@ -32,7 +32,7 @@ export function GoalCard({ goal, onProgress }: GoalCardProps) {
   const btnRef = useRef<HTMLButtonElement>(null);
 
   const progress = Math.min((goal.currentCount / goal.targetCount) * 100, 100);
-  const isMilestone = progress >= 100 || progress >= 50 || progress >= 75 || progress >= 90;
+  const _isMilestone = progress >= 100 || progress >= 50 || progress >= 75 || progress >= 90;
   const prevProgressRef = useRef(progress);
 
   const handleClick = useCallback((e: React.MouseEvent) => {

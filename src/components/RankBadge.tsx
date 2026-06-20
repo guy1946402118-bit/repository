@@ -15,6 +15,7 @@ const RANK_NAMES: Record<string, string> = {
 
 function playRankUpSound() {
   try {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
 
     const playTone = (freq: number, startTime: number, duration: number) => {

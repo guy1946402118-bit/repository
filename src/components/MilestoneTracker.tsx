@@ -17,14 +17,14 @@ function getNotifiedSet(): Set<string> {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (raw) return new Set(JSON.parse(raw));
-  } catch {}
+  } catch { /* ignore */ }
   return new Set();
 }
 
 function saveNotifiedSet(set: Set<string>) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 export function useMilestones(totalPoints: number, totalPosts: number, totalCheckIns: number, streak: number) {

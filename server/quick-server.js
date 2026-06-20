@@ -25,7 +25,7 @@ router.post('/auth/user/login', async (req, res) => {
     }
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points } });
-  } catch (error) {
+  } catch {
     console.error(error);
     res.status(500).json({ error: 'Failed' });
   }
@@ -42,7 +42,7 @@ router.post('/auth/user/register', async (req, res) => {
     const user = await prisma.user.create({ data: { name, points: 0 } });
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points } });
-  } catch (error) {
+  } catch {
     console.error(error);
     res.status(500).json({ error: 'Failed' });
   }
@@ -64,7 +64,7 @@ router.post('/auth/login', async (req, res) => {
     
     const token = jwt.sign({ adminId: admin.id, userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points }, isAdmin: true });
-  } catch (error) {
+  } catch {
     console.error(error);
     res.status(500).json({ error: 'Failed' });
   }
@@ -103,7 +103,7 @@ router.get('/users/rankings', async (req, res) => {
   try {
     const users = await prisma.user.findMany({ orderBy: { points: 'desc' }, take: 100 });
     res.json(users);
-  } catch (error) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   }
 });
@@ -159,7 +159,7 @@ router.post('/checkins', async (req, res) => {
     });
     
     res.json({ checkIn, totalPoints: user.points });
-  } catch (error) {
+  } catch {
     console.error(error);
     res.status(500).json({ error: 'Failed' });
   }

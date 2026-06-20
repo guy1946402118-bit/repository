@@ -1,6 +1,32 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PomodoroTimer } from './PomodoroTimer';
+
+// Mock i18n — 返回中文文本以匹配组件的 t() 调用
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => ({
+      'focus.modeWorking': '专注中',
+      'focus.modeBreak': '休息中',
+      'focus.modeLongBreak': '长休息',
+      'focus.pomodoroComplete': '番茄钟完成！',
+      'focus.pomodoroPoints': '积分',
+      'focus.pomodoroCount': '已完成 #{{count}} 个番茄',
+      'focus.breakOver': '休息结束',
+      'focus.breakOverMsg': '回到工作模式吧！',
+      'focus.focusingDot': '●',
+      'focus.startFocus': '开始专注',
+      'focus.pauseBtn': '暂停',
+      'focus.resetBtn': '重置',
+      'focus.resumeBtn': '继续',
+      'focus.pomodoroUnit': '个番茄',
+      'focus.minutesUnit': '分钟',
+      'focus.skipBtn': '跳过',
+      'common.points': '积分',
+    }[key] || key),
+    i18n: { language: 'zh', changeLanguage: vi.fn() },
+  }),
+}));
 
 const mockOnSessionComplete = vi.fn();
 

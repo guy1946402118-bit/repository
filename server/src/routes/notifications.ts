@@ -4,7 +4,7 @@ import { authenticate, AuthRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);

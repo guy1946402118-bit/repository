@@ -199,7 +199,7 @@ function InsightCard({ insight }: { insight: Insight }) {
   );
 }
 
-function generateInsights(current: WeeklyStats, previous?: WeeklyStats, data?: CheckInData[]): Insight[] {
+function generateInsights(current: WeeklyStats, previous?: WeeklyStats, _data?: CheckInData[]): Insight[] {
   const insights: Insight[] = [];
 
   if (current.streak >= 7) {

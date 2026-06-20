@@ -21,6 +21,7 @@ class ResizeObserverMock {
   disconnect = vi.fn();
 }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 window.ResizeObserver = ResizeObserverMock as any;
 
 HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
@@ -42,6 +43,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   createLinearGradient: vi.fn(() => ({
     addColorStop: vi.fn(),
   })),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 })) as any;
 
 HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/png;base64,mock');

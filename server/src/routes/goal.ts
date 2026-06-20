@@ -4,7 +4,7 @@ import { authenticate, AuthRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
@@ -17,9 +17,9 @@ router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
 
 router.post('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
-  const { title, description, category, targetValue, startDate, endDate, priority, smart } = req.body;
+  const { title, description, category, targetValue, startDate, endDate, priority } = req.body;
 
-  const goal = await prisma.goal.create({
+  const created = await prisma.goal.create({
     data: {
       userId: req.userId!,
       title,
@@ -31,15 +31,14 @@ router.post('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
       priority: priority || 'MEDIUM',
     },
   });
-  res.json(goal);
+  res.json(created);
 }));
 
 router.put('/:id', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
-  const { id } = req.params;
   const { title, description, targetValue, currentValue, status, priority } = req.body;
 
-  const goal = await prisma.goal.updateMany({
+  await prisma.goal.updateMany({
     where: { id: String(req.params.id), userId: req.userId },
     data: {
       ...(title !== undefined && { title }),

@@ -5,7 +5,7 @@ const JWT_SECRET = 'your-secret-key';
 
 export interface AuthRequest extends Request {
   userId?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export const authenticate = (
@@ -25,7 +25,7 @@ export const authenticate = (
 
     req.userId = decoded.adminId || decoded.userId;
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({ error: 'Invalid token' });
   }
 };

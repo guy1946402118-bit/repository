@@ -109,7 +109,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const visibleIntents = useMemo(() => {
     return currentUser
       ? INTENT_PATTERNS
-      : INTENT_PATTERNS.filter((ip: any) => !ip.requireLogin);
+      : INTENT_PATTERNS.filter(ip => !ip.requireLogin);
   }, [currentUser]);
 
   const results = useMemo(() => {
@@ -118,15 +118,16 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
     const lower = query.toLowerCase();
     const matchedItems = visibleCommands.filter(
-      c => c.label.toLowerCase().includes(lower) || c.group.toLowerCase().includes(lower) || c.keywords.some((k: string) => k.toLowerCase().includes(lower))
+      c => c.label.toLowerCase().includes(lower) || c.group.toLowerCase().includes(lower) || c.keywords.some((k) => k.toLowerCase().includes(lower))
     );
-    const matchedIntents = visibleIntents.filter((ip: any) => ip.patterns.some((p: RegExp) => p.test(lower)));
+    const matchedIntents = visibleIntents.filter((ip) => ip.patterns.some((p) => p.test(lower)));
     return { items: matchedItems, intents: matchedIntents };
   }, [query, visibleCommands, visibleIntents]);
 
   if (!open) return null;
 
   const navigate = (path: string) => {
+     
     window.location.hash = path;
     onClose();
   };
@@ -147,7 +148,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           <input
             autoFocus
             value={query}
-            onInput={(e: any) => setQuery(e.target.value || '')}
+            onInput={(e) => setQuery(e.target.value || '')}
             placeholder="输入关键词或自然语言...（如：帮我排版、入库技能、查看排行榜）"
             style={{
               flex: 1, background: 'transparent', border: 'none', outline: 'none',
@@ -174,8 +175,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   color: '#00f0ff', fontSize: '13px', fontFamily: "'Courier New', monospace",
                   fontWeight: 'bold',
                 }}
-                onMouseEnter={(e: any) => (e.currentTarget.style.background = 'rgba(0,240,255,0.08)')}
-                onMouseLeave={(e: any) => (e.currentTarget.style.background = 'transparent')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(0,240,255,0.08)')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 <span style={{ fontSize: '20px' }}>{ip.action.icon}</span>
                 <span style={{ flex: 1, textAlign: 'left' }}>{ip.action.label}</span>
@@ -200,8 +201,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         color: 'rgba(255,255,255,0.7)', fontSize: '13px',
                         fontFamily: "'Courier New', monospace",
                       }}
-                      onMouseEnter={(e: any) => (e.currentTarget.style.background = 'rgba(0,240,255,0.08)')}
-                      onMouseLeave={(e: any) => (e.currentTarget.style.background = 'transparent')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(0,240,255,0.08)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     >
                       <span style={{ fontSize: '16px' }}>{item.icon}</span>
                       <span style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>

@@ -396,7 +396,7 @@ export function GoalBreakdown({
                 }} />
               )}
             </div>
-            {milestones.filter(m => m.status !== 'completed').length > 0 && milestones.map((m, i) => {
+            {milestones.filter(m => m.status !== 'completed').length > 0 && milestones.map((m, _i) => {
               const pct = (m.targetValue / targetValue) * 100;
               if (m.status === 'completed') return null;
               return (

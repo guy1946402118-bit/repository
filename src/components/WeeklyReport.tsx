@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 
+interface CheckInLite { date?: string; createdAt?: string; category?: string; points?: number }
+interface GoalLite { isCompleted?: boolean; updatedAt?: string; completedAt?: string }
+interface NoteLite { createdAt?: string }
+
 interface WeeklyReportProps {
   weekStart?: Date;
-  checkIns?: any[];
-  goals?: any[];
-  notes?: any[];
+  checkIns?: CheckInLite[];
+  goals?: GoalLite[];
+  notes?: NoteLite[];
 }
 
 interface WeekData {
@@ -25,6 +29,7 @@ export function WeeklyReport({ weekStart, checkIns = [], goals = [], notes = [] 
 
   useEffect(() => {
     const data = calculateWeekData(selectedWeek, checkIns, goals, notes);
+     
     setWeekData(data);
   }, [selectedWeek, checkIns, goals, notes]);
 
@@ -220,7 +225,7 @@ function getCategoryLabel(cat: string): string {
   return labels[cat] || cat;
 }
 
-function calculateWeekData(weekStart: Date, checkIns: any[], goals: any[], notes: any[]): WeekData {
+function calculateWeekData(weekStart: Date, checkIns: CheckInLite[], goals: GoalLite[], notes: NoteLite[]): WeekData {
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 6);
 
@@ -271,7 +276,7 @@ function calculateWeekData(weekStart: Date, checkIns: any[], goals: any[], notes
   };
 }
 
-function calculateStreak(checkIns: any[]): number {
+function calculateStreak(checkIns: CheckInLite[]): number {
   const dates = [...new Set(checkIns.map(c => (c.date || c.createdAt)?.split('T')[0]))]
     .filter(Boolean)
     .sort()

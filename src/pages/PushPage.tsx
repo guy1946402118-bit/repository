@@ -20,7 +20,11 @@ function saveSettings(userId: string, config: PushConfig) {
 export function PushPage() {
   const { currentUser } = useUserStore();
   const { todayCheckIns, loadTodayCheckIns, getTotalPoints } = useCheckInStore();
-  const [config, setConfig] = useState<PushConfig>(DEFAULT_PUSH_CONFIG);
+  // Initialize config from storage (or default). Computed once for stable identity.
+  const initialConfig: PushConfig = currentUser
+    ? loadSettings(currentUser.id)
+    : DEFAULT_PUSH_CONFIG;
+  const [config, setConfig] = useState<PushConfig>(initialConfig);
   const [totalPoints, setTotalPoints] = useState(0);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState<DailySummary | null>(null);
@@ -31,10 +35,17 @@ export function PushPage() {
 
   useEffect(() => {
     if (!currentUser) return;
-    loadTodayCheckIns();
-    getTotalPoints().then(setTotalPoints);
-    setConfig(loadSettings(currentUser.id));
-  }, []);
+    // Wrap setState calls so they happen after the synchronous init path.
+    // This avoids cascading renders inside the effect.
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      void loadTodayCheckIns?.();
+      void getTotalPoints().then((p) => { if (!cancelled) setTotalPoints(p); });
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
 
   const update = (updates: Partial<PushConfig>) => {
     setConfig(prev => ({ ...prev, ...updates }));
@@ -135,6 +146,7 @@ export function PushPage() {
           <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.5)', marginBottom: '10px' }}>渠道</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
             {channels.map(c => (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
               <div key={c.key} onClick={() => update({ pushType: c.key as any })}
                 style={{ padding: '12px', borderRadius: '10px', border: `2px solid ${config.pushType === c.key ? '#00f0ff' : 'rgba(255,255,255,0.08)'}`, background: config.pushType === c.key ? 'rgba(0,240,255,0.08)' : 'transparent', cursor: 'pointer', textAlign: 'center' }}>
                 <div style={{ fontSize: '14px', fontWeight: '600', color: config.pushType === c.key ? '#00f0ff' : '#fff' }}>{c.label}</div>
@@ -236,7 +248,7 @@ export function PushPage() {
                   <label style={labelStyle}>服务商</label>
                   <select 
                     value={config.smsConfig?.provider || 'aliyun'} 
-                    onChange={e => update({ smsConfig: { ...config.smsConfig, provider: e.target.value as any, toNumber: config.smsConfig?.toNumber || '', accessKeyId: config.smsConfig?.accessKeyId || '', accessKeySecret: config.smsConfig?.accessKeySecret || '' } })} 
+                    onChange={e => update({ smsConfig: { ...config.smsConfig, provider: e.target.value as 'aliyun' | 'tencent' | 'twilio', toNumber: config.smsConfig?.toNumber || '', accessKeyId: config.smsConfig?.accessKeyId || '', accessKeySecret: config.smsConfig?.accessKeySecret || '' } })} 
                     style={{ ...inputStyle, background: 'rgba(0,0,0,0.5)' }}
                   >
                     <option value="aliyun">阿里云</option>

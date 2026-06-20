@@ -1,4 +1,4 @@
-﻿﻿﻿﻿import { useEffect, useRef, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { prepareWithSegments, layoutWithLines } from '@chenglou/pretext';
 
 export interface RadarDimension {
@@ -21,6 +21,62 @@ const LABEL_SIZE = 11;
 const LABEL_LINE_HEIGHT = 14;
 const LABEL_MAX_WIDTH = 120;
 
+/** 从当前主题读取颜色，生成雷达图调色板 */
+function getRadarPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue('--accent').trim() || '#39ff14';
+  const bgPrimary = cs.getPropertyValue('--bg-primary').trim() || '#0a0a0a';
+
+  // 判断是否为亮色主题
+  const isLight = bgPrimary === '#f5f0e6' || bgPrimary.startsWith('#f5') || bgPrimary.startsWith('#fff');
+
+  return {
+    /** 主色（数据线/点/得分） */
+    accent,
+    /** 网格线 */
+    gridLight: isLight ? 'rgba(100,80,40,0.12)' : `${accent.replace(')', ',0.04)').replace('rgb', 'rgba').replace('#', 'rgba(')}`,
+    gridMedium: isLight ? 'rgba(100,80,40,0.20)' : `${accent.replace(')', ',0.08)').replace('rgb', 'rgba')}`,
+    gridHeavy: isLight ? 'rgba(100,80,40,0.35)' : `${accent.replace(')', ',0.15)').replace('rgb', 'rgba')}`,
+    /** 数据填充 */
+    fillInner: isLight ? 'rgba(196,136,56,0.15)' : `${accent.replace(')', ',0.18)').replace('rgb', 'rgba')}`,
+    fillMid: isLight ? 'rgba(196,136,56,0.08)' : `${accent.replace(')', ',0.08)').replace('rgb', 'rgba')}`,
+    fillOuter: isLight ? 'rgba(196,136,56,0.02)' : `${accent.replace(')', ',0.02)').replace('rgb', 'rgba')}`,
+    /** 数据描边 */
+    stroke: isLight ? 'rgba(180,120,40,0.7)' : `${accent.replace(')', ',0.55)').replace('rgb', 'rgba')}`,
+    glow: isLight ? 'rgba(196,136,56,0.4)' : `${accent.replace(')', ',0.6)').replace('rgb', 'rgba')}`,
+    /** 标签文字 */
+    labelBg: isLight ? 'rgba(44,36,22,0.6)' : 'rgba(0,0,0,0.5)',
+    labelBorder: isLight ? 'rgba(196,136,56,0.3)' : `${accent.replace(')', ',0.3)').replace('rgb', 'rgba')}`,
+    labelFg: isLight ? 'rgba(100,70,30,0.8)' : `${accent.replace(')', ',0.7)').replace('rgb', 'rgba')}`,
+    /** 得分文字 */
+    scoreFg: isLight ? '#a06828' : accent,
+    scoreBg: isLight ? 'rgba(196,136,56,0.1)' : `${accent.replace(')', ',0.15)').replace('rgb', 'rgba')}`,
+    scoreBorder: isLight ? 'rgba(196,136,56,0.25)' : `${accent.replace(')', ',0.3)').replace('rgb', 'rgba')}`,
+    /** HUD 文字 */
+    hudFg: isLight ? 'rgba(150,110,50,0.5)' : `${accent.replace(')', ',0.5)').replace('rgb', 'rgba')}`,
+    hudDim: isLight ? 'rgba(150,110,50,0.3)' : `${accent.replace(')', ',0.3)').replace('rgb', 'rgba')}`,
+    /** 背景渐变 */
+    bgGrad0: isLight ? 'rgba(196,136,56,0.04)' : `${accent.replace(')', ',0.03)').replace('rgb', 'rgba')}`,
+    bgGrad1: isLight ? 'rgba(196,136,56,0.01)' : `${accent.replace(')', ',0.01)').replace('rgb', 'rgba')}`,
+    /** 背景光晕 */
+    dotFill: isLight ? 'rgba(196,136,56,0.2)' : undefined, // undefined = use dimension color
+    isLight,
+  };
+}
+
+/** 将 #rrggbb 或 rgb(...) 转为 rgba(r,g,b,a) */
+function hexToRgba(hex: string, alpha: number): string {
+  if (hex.startsWith('rgba')) return hex;
+  if (hex.startsWith('rgb')) {
+    return hex.replace('rgb', 'rgba').replace(')', `,${alpha})`);
+  }
+  // #rrggbb
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 export function RadarChart({ dimensions, width = 500, height = 380, title, subtitle }: RadarChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rafRef = useRef(0);
@@ -41,6 +97,8 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
     const n = dimensions.length;
     if (n < 3) return;
 
+    const pal = getRadarPalette();
+
     const cx = width / 2;
     const cy = height / 2;
     const topOffset = title ? 30 : 10;
@@ -50,8 +108,8 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
     ctx.clearRect(0, 0, cw, ch);
 
     const bgGrad = ctx.createRadialGradient(cx * dpr, centerY * dpr, 0, cx * dpr, centerY * dpr, (R + 20) * dpr);
-    bgGrad.addColorStop(0, 'rgba(57, 255, 20, 0.03)');
-    bgGrad.addColorStop(0.7, 'rgba(57, 255, 20, 0.01)');
+    bgGrad.addColorStop(0, pal.bgGrad0);
+    bgGrad.addColorStop(0.7, pal.bgGrad1);
     bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, cw, ch);
@@ -71,7 +129,7 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
         else ctx.lineTo(p.x * dpr, p.y * dpr);
       }
       ctx.closePath();
-      ctx.strokeStyle = `rgba(57,255,20,${0.04 + level * 0.04})`;
+      ctx.strokeStyle = level < 0.4 ? pal.gridLight : level < 0.7 ? pal.gridMedium : pal.gridHeavy;
       ctx.lineWidth = (level === 1.0 ? 1.0 : 0.4) * dpr;
       ctx.setLineDash([]);
       ctx.stroke();
@@ -82,7 +140,7 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
       ctx.beginPath();
       ctx.moveTo(cx * dpr, centerY * dpr);
       ctx.lineTo(p.x * dpr, p.y * dpr);
-      ctx.strokeStyle = 'rgba(57,255,20,0.15)';
+      ctx.strokeStyle = pal.gridHeavy;
       ctx.lineWidth = 0.5 * dpr;
       ctx.stroke();
     }
@@ -99,9 +157,9 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
     ctx.closePath();
 
     const fillGrad = ctx.createRadialGradient(cx * dpr, centerY * dpr, 0, cx * dpr, centerY * dpr, R * 0.8 * dpr);
-    fillGrad.addColorStop(0, 'rgba(57, 255, 20, 0.18)');
-    fillGrad.addColorStop(0.5, 'rgba(57,255,20,0.08)');
-    fillGrad.addColorStop(1, 'rgba(57, 255, 20, 0.02)');
+    fillGrad.addColorStop(0, pal.fillInner);
+    fillGrad.addColorStop(0.5, pal.fillMid);
+    fillGrad.addColorStop(1, pal.fillOuter);
     ctx.fillStyle = fillGrad;
     ctx.fill();
 
@@ -115,9 +173,9 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
       else ctx.lineTo(p.x * dpr, p.y * dpr);
     }
     ctx.closePath();
-    ctx.strokeStyle = `rgba(57,255,20,${0.55 * pulse})`;
+    ctx.strokeStyle = hexToRgba(pal.accent, 0.55 * pulse);
     ctx.lineWidth = 1.8 * dpr;
-    ctx.shadowColor = 'rgba(57, 255, 20, 0.6)';
+    ctx.shadowColor = pal.glow;
     ctx.shadowBlur = 10 * dpr;
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -126,31 +184,17 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
       let ratio = Math.min(Math.max(dimensions[i].value / dimensions[i].maxValue, 0), 1);
       if (ratio < minVisibleRatio && ratio > 0) ratio = minVisibleRatio;
       const p = getPoint(i, R * ratio);
-      const dColor = dimensions[i].color || '#39ff14';
+      const dColor = dimensions[i].color || pal.accent;
       const dpulse = 1 + 0.15 * Math.sin(tick * 0.06 + i);
 
       ctx.beginPath();
       ctx.arc(p.x * dpr, p.y * dpr, 5 * dpulse * dpr, 0, Math.PI * 2);
-      if (dColor.startsWith('#')) {
-        const r = parseInt(dColor.slice(1, 3), 16);
-        const g = parseInt(dColor.slice(3, 5), 16);
-        const b = parseInt(dColor.slice(5, 7), 16);
-        ctx.fillStyle = `rgba(${r},${g},${b},0.18)`;
-      } else {
-        ctx.fillStyle = 'rgba(57,255,20,0.18)';
-      }
+      ctx.fillStyle = hexToRgba(dColor, 0.18);
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(p.x * dpr, p.y * dpr, 3 * dpr, 0, Math.PI * 2);
-      if (dColor.startsWith('#')) {
-        const r = parseInt(dColor.slice(1, 3), 16);
-        const g = parseInt(dColor.slice(3, 5), 16);
-        const b = parseInt(dColor.slice(5, 7), 16);
-        ctx.fillStyle = `rgba(${r},${g},${b},0.9)`;
-      } else {
-        ctx.fillStyle = '#39ff14';
-      }
+      ctx.fillStyle = hexToRgba(dColor, 0.9);
       ctx.fill();
     }
 
@@ -172,14 +216,14 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
       const boxX = p.x - boxW / 2;
       const boxY = p.y - boxH / 2;
 
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillStyle = pal.labelBg;
       ctx.fillRect(boxX * dpr, boxY * dpr, boxW * dpr, boxH * dpr);
-      ctx.strokeStyle = 'rgba(57,255,20,0.3)';
+      ctx.strokeStyle = pal.labelBorder;
       ctx.lineWidth = 0.5 * dpr;
       ctx.strokeRect(boxX * dpr, boxY * dpr, boxW * dpr, boxH * dpr);
 
       ctx.font = `${LABEL_SIZE * dpr}px ${LABEL_FONT}`;
-      ctx.fillStyle = 'rgba(57, 255, 20, 0.7)';
+      ctx.fillStyle = pal.labelFg;
       for (let li = 0; li < lines.length; li++) {
         const lineY = p.y - ((lines.length - 1) * LABEL_LINE_HEIGHT) / 2 + li * LABEL_LINE_HEIGHT;
         ctx.fillText(lines[li].text, p.x * dpr, lineY * dpr);
@@ -190,22 +234,22 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
     const avgScore = Math.round(
       dimensions.reduce((sum, d) => sum + (d.value / d.maxValue) * 100, 0) / n
     );
-    ctx.fillStyle = 'rgba(57,255,20,0.15)';
+    ctx.fillStyle = pal.scoreBg;
     ctx.beginPath();
     ctx.arc(cx * dpr, centerY * dpr, 18 * dpr, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(57, 255, 20, 0.3)';
+    ctx.strokeStyle = pal.scoreBorder;
     ctx.lineWidth = 0.8 * dpr;
     ctx.stroke();
 
-    ctx.fillStyle = '#39ff14';
-    ctx.font = `bold ${13 * dpr}px "Courier New", monospace`;
+    ctx.fillStyle = pal.scoreFg;
+    ctx.font = `bold ${13 * dpr}px ${LABEL_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${avgScore}`, cx * dpr, centerY * dpr - 3 * dpr);
 
-    ctx.fillStyle = 'rgba(57, 255, 20, 0.4)';
-    ctx.font = `${7 * dpr}px "Courier New", monospace`;
+    ctx.fillStyle = pal.hudDim;
+    ctx.font = `${7 * dpr}px ${LABEL_FONT}`;
     ctx.fillText('得分', cx * dpr, centerY * dpr + 8 * dpr);
 
     // 四角数值标注
@@ -214,17 +258,10 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
       if (ratio < minVisibleRatio && ratio > 0) ratio = minVisibleRatio;
       const p = getPoint(i, R * ratio);
       const score = Math.round(dimensions[i].value);
-      const dColor = dimensions[i].color || '#39ff14';
+      const dColor = dimensions[i].color || pal.accent;
 
-      if (dColor.startsWith('#')) {
-        const r = parseInt(dColor.slice(1, 3), 16);
-        const g = parseInt(dColor.slice(3, 5), 16);
-        const b = parseInt(dColor.slice(5, 7), 16);
-        ctx.fillStyle = `rgba(${r},${g},${b},0.75)`;
-      } else {
-        ctx.fillStyle = '#39ff14';
-      }
-      ctx.font = `bold ${8 * dpr}px "Courier New", monospace`;
+      ctx.fillStyle = hexToRgba(dColor, 0.75);
+      ctx.font = `bold ${8 * dpr}px ${LABEL_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillText(`${score}`, p.x * dpr, (p.y - 4) * dpr);
@@ -232,20 +269,20 @@ export function RadarChart({ dimensions, width = 500, height = 380, title, subti
 
     // HUD
     if (title) {
-      ctx.fillStyle = 'rgba(57, 255, 20, 0.5)';
-      ctx.font = `bold ${9 * dpr}px "Courier New", monospace`;
+      ctx.fillStyle = pal.hudFg;
+      ctx.font = `bold ${9 * dpr}px ${LABEL_FONT}`;
       ctx.textAlign = 'start';
       ctx.fillText(title, 12 * dpr, 16 * dpr);
     }
     if (subtitle) {
-      ctx.fillStyle = 'rgba(57, 255, 20, 0.3)';
-      ctx.font = `${7 * dpr}px "Courier New", monospace`;
+      ctx.fillStyle = pal.hudDim;
+      ctx.font = `${7 * dpr}px ${LABEL_FONT}`;
       ctx.textAlign = 'end';
       ctx.fillText(subtitle, (width - 12) * dpr, 16 * dpr);
     }
 
-    ctx.fillStyle = 'rgba(0,240,255,0.25)';
-    ctx.font = `${8 * dpr}px "Courier New", monospace`;
+    ctx.fillStyle = pal.hudDim;
+    ctx.font = `${8 * dpr}px ${LABEL_FONT}`;
     ctx.textAlign = 'start';
     ctx.fillText(`${n} DIMENSIONS · ${avgScore}%`, 12 * dpr, (height - 6) * dpr);
 

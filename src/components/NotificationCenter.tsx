@@ -31,7 +31,7 @@ export function useNotificationCenter() {
     try {
       const serverNotifs = await notificationApi.getAll();
       if (serverNotifs && serverNotifs.length > 0) {
-        setNotifications(serverNotifs.map((n: any) => ({
+        setNotifications(serverNotifs.map((n: unknown) => ({
           id: n.id,
           type: n.type || 'system',
           title: n.title,

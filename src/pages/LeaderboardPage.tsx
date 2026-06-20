@@ -1,6 +1,6 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUserStore } from '../stores/userStore';
-import { followApi } from '../lib/api';
+import { followApi, userApi, type User } from '../lib/api';
 import { showToast } from '../components/Toast';
 
 interface LeaderboardEntry {
@@ -25,26 +25,27 @@ export function LeaderboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    loadLeaderboard();
-    loadFollowing();
-  }, [timeRange, category]);
-
   const loadFollowing = async () => {
     try {
       const following = await followApi.getFollowing();
-      setFollowingIds(new Set(following.map((u: any) => u.id)));
+      setFollowingIds(new Set(following.map((u: { id: string }) => u.id)));
     } catch { /* ignore */ }
   };
 
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
+
   const loadLeaderboard = async () => {
     try {
-      const response = await fetch('/api/users/rankings');
-      if (!response.ok) throw new Error('Failed to fetch rankings');
+      // 改用 userApi.getRankings() 而不是直接 fetch
+      // 好处：自动注入 auth token、统一错误处理、类型安全
+      const users = await userApi.getRankings();
 
-      const users = await response.json();
-
-      let data: LeaderboardEntry[] = users.map((user: any, i: number) => ({
+      const data: LeaderboardEntry[] = users.map((user: User, i: number) => ({
         rank: i + 1,
         userId: user.id,
         name: user.name || 'Anonymous',
@@ -58,13 +59,13 @@ export function LeaderboardPage() {
       setLeaderboard(data);
       setIsLoading(false);
     } catch (error) {
-      console.error('Failed to load leaderboard:', error);
+      console.error('Failed to load leaderboard:', error instanceof Error ? error.message : String(error));
 
       const fallbackUsers = [
         { name: currentUser?.name || 'You', avatar: '🎯', basePoints: currentUser?.points || 0, streak: 1 },
       ];
 
-      let data: LeaderboardEntry[] = fallbackUsers.map((user, i) => ({
+      const data: LeaderboardEntry[] = fallbackUsers.map((user, i) => ({
         rank: i + 1,
         userId: currentUser?.id || 'local',
         name: user.name,
@@ -75,10 +76,18 @@ export function LeaderboardPage() {
         trend: 'same' as const,
       }));
 
+
       setLeaderboard(data);
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
 
   const getRankStyle = (rank: number) => {
     if (rank === 1) return { color: '#ffd700', bg: 'rgba(255,215,0,0.15)', border: 'rgba(255,215,0,0.3)' };
@@ -87,11 +96,25 @@ export function LeaderboardPage() {
     return { color: 'rgba(255,255,255,0.7)', bg: 'rgba(255,255,255,0.04)', border: 'rgba(255,255,255,0.05)' };
   };
 
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
+
   const getTrendIcon = (trend: string) => {
     if (trend === 'up') return { icon: '↑', color: '#00ff88' };
     if (trend === 'down') return { icon: '↓', color: '#ff6b6b' };
     return { icon: '→', color: '#ffaa00' };
   };
+
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
 
   const handleFollow = async (userId: string, userName: string) => {
     try {
@@ -101,6 +124,13 @@ export function LeaderboardPage() {
     } catch { /* ignore */ }
   };
 
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
+
   const handleUnfollow = async (userId: string, userName: string) => {
     try {
       await followApi.unfollow(userId);
@@ -108,6 +138,13 @@ export function LeaderboardPage() {
       showToast({ type: 'info', title: '已取消关注', message: `不再关注 ${userName}`, duration: 2000 });
     } catch { /* ignore */ }
   };
+
+  useEffect(() => {
+     
+    loadLeaderboard();
+     
+    loadFollowing();
+  }, [timeRange, category]);
 
   const topThree = leaderboard.slice(0, 3);
   const rest = leaderboard.slice(3);
@@ -185,7 +222,10 @@ export function LeaderboardPage() {
                 textAlign: 'center',
                 position: 'relative',
                 order: i === 1 ? -1 : i,
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
               }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-4px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 24px rgba(0,0,0,0.3)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = ''; (e.currentTarget as HTMLElement).style.boxShadow = ''; }}
             >
               {user.rank === 1 && (
                 <div style={{
@@ -242,7 +282,7 @@ export function LeaderboardPage() {
                 fontSize: '12px',
               }}>
                 <span style={{ color: trend.color }}>
-                  {trend.icon} {user.streak}天连续
+                  {trend.icon} {user.streak > 0 ? `${user.streak}天连续` : '—'}
                 </span>
               </div>
             </div>
@@ -282,7 +322,10 @@ export function LeaderboardPage() {
                 alignItems: 'center',
                 background: isCurrentUser ? 'rgba(0,240,255,0.1)' : 'transparent',
                 borderBottom: '1px solid rgba(255,255,255,0.03)',
+                transition: 'background 0.15s',
               }}
+              onMouseEnter={e => { if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; }}
+              onMouseLeave={e => { if (!isCurrentUser) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
               <div style={{
                 fontSize: '16px',
@@ -321,7 +364,7 @@ export function LeaderboardPage() {
                 {user.totalPoints.toLocaleString()}
               </div>
               <div style={{ textAlign: 'right', fontSize: '14px', color: 'rgba(255,255,255,0.5)' }}>
-                {user.streak}天
+                {user.streak > 0 ? `${user.streak}天` : '—'}
               </div>
               <div style={{ textAlign: 'center', fontSize: '14px', color: trend.color }}>
                 {trend.icon}
@@ -333,8 +376,8 @@ export function LeaderboardPage() {
                   <button onClick={() => handleUnfollow(user.userId, user.name)}
                     style={{
                       padding: '4px 10px', borderRadius: '12px', fontSize: '10px', cursor: 'pointer',
-                      border: '1px solid rgba(255,107,107,0.3)', background: 'rgba(255,107,107,0.1)',
-                      color: '#ff6b6b', fontFamily: "'Courier New', monospace",
+                      border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.08)',
+                      color: 'rgba(255,255,255,0.5)', fontFamily: "'Courier New', monospace",
                     }}>✓ 已关注</button>
                 ) : (
                   <button onClick={() => handleFollow(user.userId, user.name)}

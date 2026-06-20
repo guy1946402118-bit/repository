@@ -11,9 +11,9 @@ function sharedPrisma(): PrismaClient {
   return _prisma;
 }
 
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
-const parseTags = (tags: any): string => {
+const parseTags = (tags: unknown): string => {
   if (Array.isArray(tags)) return JSON.stringify(tags);
   if (typeof tags === 'string') return tags;
   return JSON.stringify([]);
@@ -23,7 +23,7 @@ router.get('/posts', asyncHandler(async (req, res) => {
   const prisma = sharedPrisma();
   const { category, search, sort = 'latest', page = 1, limit = 10, exclude } = req.query;
 
-  const where: any = { isPublished: true };
+  const where: Record<string, unknown> = { isPublished: true };
   if (category) where.category = category as string;
   if (search) {
     where.OR = [
@@ -33,7 +33,7 @@ router.get('/posts', asyncHandler(async (req, res) => {
   }
   if (exclude) where.id = { not: exclude as string };
 
-  let orderBy: any = { publishedAt: 'desc' };
+  let orderBy: Record<string, 'asc' | 'desc'> = { publishedAt: 'desc' };
   if (sort === 'popular') orderBy = { views: 'desc' };
   if (sort === 'liked') orderBy = { likes: 'desc' };
 
@@ -179,8 +179,8 @@ router.delete('/comments/:commentId', authenticate, asyncHandler(async (req: Aut
   const comment = await prisma.comment.findUnique({ where: { id: commentId } });
   if (!comment) { res.status(404).json({ error: '评论不存在' }); return; }
 
-  const isOwner = comment.author === req.userId || comment.author === (req as any).userName;
-  const isAdminUser = (req as any).isAdmin === true;
+  const isOwner = comment.author === req.userId || comment.author === (req as AuthRequest & { userName?: string }).userName;
+  const isAdminUser = (req as AuthRequest & { isAdmin?: boolean }).isAdmin === true;
 
   if (!isOwner && !isAdminUser) {
     res.status(403).json({ error: '无权删除此评论' });
@@ -211,7 +211,7 @@ router.post('/posts/:postId/favorite', authenticate, asyncHandler(async (req: Au
   try {
     const favorite = await prisma.favorite.create({ data: { postId, userId } });
     res.json({ favorited: true, favorite });
-  } catch (error: any) {
+  } catch (error) {
     if (error.code === 'P2002') {
       res.status(400).json({ error: '已经收藏过了' });
     } else { throw error; }
@@ -249,7 +249,7 @@ router.post('/subscribe', asyncHandler(async (req, res) => {
   try {
     const subscription = await prisma.subscription.create({ data: { email } });
     res.json({ success: true, message: '订阅成功！', subscription });
-  } catch (error: any) {
+  } catch (error) {
     if (error.code === 'P2002') {
       res.status(400).json({ error: '该邮箱已订阅' });
     } else { throw error; }
@@ -268,7 +268,7 @@ router.get('/search/advanced', asyncHandler(async (req, res) => {
   const prisma = sharedPrisma();
   const { query, category, author, tags, dateFrom, dateTo, sortBy = 'latest', page = 1, limit = 10 } = req.query;
 
-  const where: any = { isPublished: true };
+  const where: Record<string, unknown> = { isPublished: true };
   if (query) {
     where.OR = [
       { title: { contains: query as string } },
@@ -285,7 +285,7 @@ router.get('/search/advanced', asyncHandler(async (req, res) => {
     if (dateTo) where.publishedAt.lte = new Date(dateTo as string);
   }
 
-  let orderBy: any = { publishedAt: 'desc' };
+  let orderBy: Record<string, 'asc' | 'desc'> = { publishedAt: 'desc' };
   if (sortBy === 'popular') orderBy = { views: 'desc' };
   if (sortBy === 'liked') orderBy = { likes: 'desc' };
   if (sortBy === 'oldest') orderBy = { publishedAt: 'asc' };

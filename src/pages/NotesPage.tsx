@@ -1,10 +1,15 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useUserStore } from '../stores/userStore';
 import * as db from '../lib/db';
-import { knowledgeApi, type KnowledgeCategory, type KnowledgeNode, type KnowledgeGraphData } from '../lib/api';
+import { knowledgeApi, type KnowledgeCategory, type KnowledgeNode, type KnowledgeGraphData, type KnowledgeTag } from '../lib/api';
 import { KnowledgeGraph } from '../components/KnowledgeGraph';
 import { TagCloud } from '../components/TagCloud';
 import { showToast } from '../components/Toast';
+import DOMPurify from 'dompurify';
+
+function sanitizeHtml(html: string): string {
+  return DOMPurify.sanitize(html);
+}
 
 type ViewMode = 'graph' | 'list' | 'para';
 
@@ -145,19 +150,19 @@ export function NotesPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('graph');
   const [categories, setCategories] = useState<KnowledgeCategory[]>([]);
   const [graphData, setGraphData] = useState<KnowledgeGraphData | null>(null);
-  const [tagCloud, setTagCloud] = useState<any[]>([]);
+  const [tagCloud, setTagCloud] = useState<KnowledgeTag[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<{ nodes: KnowledgeNode[]; articles: any[] } | null>(null);
+  const [searchResults, setSearchResults] = useState<{ nodes: KnowledgeNode[]; articles: { id: string; title: string; excerpt: string }[] } | null>(null);
   const [selectedNode, setSelectedNode] = useState<KnowledgeNode | null>(null);
-  const [relatedNodes, setRelatedNodes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [relatedNodes, setRelatedNodes] = useState<KnowledgeNode[]>([]);
+  const [, setLoading] = useState(false);
   const [graphLoading, setGraphLoading] = useState(false);
   const [tagLoading, setTagLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [activeTag, setActiveTag] = useState<string>('');
   const [showSeedBtn, setShowSeedBtn] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [wikiLinks, setWikiLinks] = useState<{ target: string; sourceNote: string }[]>([]);
+  const [, setWikiLinks] = useState<{ target: string; sourceNote: string }[]>([]);
   const [showBacklinks, setShowBacklinks] = useState(false);
 
   useEffect(() => { if (currentUser) loadNotes(); }, []);
@@ -214,7 +219,7 @@ export function NotesPage() {
     try {
       const data = await knowledgeApi.getTags();
       setTagCloud(data);
-    } catch { } finally {
+    } catch { /* ignore */ } finally {
       setTagLoading(false);
     }
   };
@@ -226,7 +231,7 @@ export function NotesPage() {
       setSelectedNode(node);
       setRelatedNodes(related);
       setShowBacklinks(true);
-    } catch { } finally {
+    } catch { /* ignore */ } finally {
       setLoading(false);
     }
   }, []);
@@ -240,12 +245,12 @@ export function NotesPage() {
     try {
       const results = await knowledgeApi.search(searchQuery.trim());
       setSearchResults(results);
-    } catch { } finally {
+    } catch { /* ignore */ } finally {
       setLoading(false);
     }
   }, [searchQuery]);
 
-  const handleTagClick = useCallback((tag: any) => {
+  const handleTagClick = useCallback((tag: KnowledgeTag) => {
     setActiveTag(activeTag === tag.name ? '' : tag.name);
     setSearchQuery(tag.name);
   }, [activeTag]);
@@ -260,7 +265,7 @@ export function NotesPage() {
       await loadTags();
       setShowSeedBtn(false);
       showToast({ type: 'success', title: '知识图谱已初始化', message: '种子数据和博客同步完成', duration: 3000 });
-    } catch { } finally {
+    } catch { /* ignore */ } finally {
       setSeeding(false);
     }
   };
@@ -742,7 +747,7 @@ export function NotesPage() {
                     </span>
                   </div>
                 ))}
-                {searchResults.articles.map((article: any) => (
+                {searchResults.articles.map((article) => (
                   <div key={article.id} style={{
                     padding: '7px 10px', borderRadius: 'var(--radius-sm)', background: 'rgba(255,255,255,0.03)',
                     display: 'flex', alignItems: 'center', gap: 8, fontSize: 12,
@@ -791,7 +796,7 @@ export function NotesPage() {
                     🔗 图谱关联 ({relatedNodes.length})
                   </h4>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                    {relatedNodes.map((rel: any, idx: number) => (
+                    {relatedNodes.map((rel: KnowledgeNode, idx: number) => (
                       <span key={idx} onClick={() => handleNodeClick(rel.id)} style={{
                         display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px',
                         borderRadius: 12, background: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)',
@@ -907,7 +912,7 @@ export function NotesPage() {
                         </div>
                         <div
                           style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: 8 }}
-                          dangerouslySetInnerHTML={{ __html: renderContentWithLinks(note.content) }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderContentWithLinks(note.content)) }}
                         />
                         {/* 双向链接显示 */}
                         {links.length > 0 && (

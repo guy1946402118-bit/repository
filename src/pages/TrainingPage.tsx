@@ -1,7 +1,8 @@
-﻿﻿﻿﻿﻿﻿﻿import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { usePomodoroStore } from '../stores/pomodoroStore';
 import * as db from '../lib/db';
+import { showToast } from '../components/Toast';
 
 const GAMES = [
   { id: 'schulte', name: '舒尔特表格', icon: '🎯', description: '提升注意力与视觉搜索速度', color: '#00f0ff', points: 50 },
@@ -284,7 +285,7 @@ export function TrainingPage() {
       setChessStep(newStep);
       if (newStep >= 3) {
         addPoints(20, 'chess', chessPuzzle.name);
-        alert('🎉 恭喜完成残局练习！获得20积分！');
+        showToast({ type: 'achievement', title: '残局完成', message: '恭喜完成残局练习！获得20积分！' });
       }
     }
   };
@@ -555,12 +556,12 @@ export function TrainingPage() {
             <div key={med.id}
               onClick={() => {
                 if (meditationDoneToday.current.has(med.id)) {
-                  alert(`今天已经完成过${med.name}了，明天再来吧！`);
+                  showToast({ type: 'warning', title: '已完成', message: `今天已经完成过${med.name}了，明天再来吧！` });
                   return;
                 }
                 meditationDoneToday.current.add(med.id);
                 addPoints(med.points, 'meditation', med.name);
-                alert(`🧘 完成${med.name}，获得${med.points}积分！`);
+                showToast({ type: 'achievement', title: '冥想完成', message: `完成${med.name}，获得${med.points}积分！` });
               }}
               style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '16px', padding: '20px', border: '1px solid rgba(0,240,255,0.3)', display: 'flex', alignItems: 'center', gap: '16px', cursor: 'pointer' }}>
               <div style={{ fontSize: '36px' }}>{med.icon}</div>
@@ -597,7 +598,7 @@ export function TrainingPage() {
   );
 }
 
-function PomodoroTimer({ addPoints }: { addPoints: (points: number, type: any, detail?: string) => Promise<void> }) {
+function PomodoroTimer({ addPoints }: { addPoints: (points: number, type: string, detail?: string) => Promise<void> }) {
   const {
     mode,
     seconds,
@@ -612,7 +613,7 @@ function PomodoroTimer({ addPoints }: { addPoints: (points: number, type: any, d
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const addPointsRef = useRef(addPoints);
-  addPointsRef.current = addPoints;
+  useEffect(() => { addPointsRef.current = addPoints; }, [addPoints]);
 
   const tick = useCallback(() => {
     const state = usePomodoroStore.getState();

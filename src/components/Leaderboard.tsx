@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { userApi, type User } from '../lib/api';
 
 interface LeaderboardEntry {
   rank: number;
@@ -55,26 +56,30 @@ export function Leaderboard({ currentUser, timeframe = 'week', limit = 20 }: Lea
   const fetchLeaderboard = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/users/rankings?timeframe=${activeTimeframe}&limit=${limit}`);
-      if (res.ok) {
-        const data = await res.json();
-        const processed = data.rankings?.map((u: any, i: number) => ({
-          rank: i + 1,
-          userId: u.id,
-          displayName: u.name || `用户${u.id.slice(-4)}`,
-          points: u.points || 0,
-          checkIns: u.checkIns || 0,
-          streak: u.streak || 0,
-          level: Math.floor((u.points || 0) / 100) + 1,
-          isCurrentUser: currentUser?.id === u.id,
-        })) || [];
-        setEntries(processed);
-        
-        const myEntry = processed.find((e: LeaderboardEntry) => e.isCurrentUser);
-        setMyRank(myEntry?.rank || null);
-      }
+      // 改用 userApi.getRankings() 而不是直接 fetch
+      // 好处：自动注入 auth token、统一错误处理、类型安全
+      // 客户端再做 limit 切片（后端目前不接 query params）
+      const allUsers: User[] = await userApi.getRankings();
+      const sliced = (allUsers || []).slice(0, limit);
+
+      const processed: LeaderboardEntry[] = sliced.map((u: User, i: number) => ({
+        rank: i + 1,
+        userId: u.id,
+        displayName: u.name || `用户${String(u.id).slice(-4)}`,
+        avatar: u.avatar,
+        points: u.points || 0,
+        checkIns: 0,
+        streak: 0,
+        level: Math.floor((u.points || 0) / 100) + 1,
+        isCurrentUser: currentUser?.id === u.id,
+      }));
+
+      setEntries(processed);
+
+      const myEntry = processed.find((e) => e.isCurrentUser);
+      setMyRank(myEntry?.rank || null);
     } catch (error) {
-      console.error('Failed to fetch leaderboard:', error);
+      console.error('Failed to load leaderboard:', error);
       setEntries([]);
     } finally {
       setLoading(false);

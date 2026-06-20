@@ -17,7 +17,20 @@ export function LearningPage() {
             key={method.id}
             onClick={() => setSelectedMethod(method)}
             className="glass-card"
-            style={{ padding: '18px 20px', cursor: 'pointer' }}>
+            style={{
+              padding: '18px 20px',
+              cursor: 'pointer',
+              transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.transform = 'translateY(-3px)';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 24px rgba(0,240,255,0.18)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.transform = '';
+              (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
+            }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
               <div style={{ width: '50px', height: '50px', borderRadius: '14px', background: `${method.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>{method.icon}</div>
               <div style={{ flex: 1 }}>
@@ -73,7 +86,22 @@ export function LearningPage() {
               </div>
 
               <button onClick={() => setSelectedMethod(null)}
-                style={{ width: '100%', marginTop: '16px', padding: '12px', background: selectedMethod.color, color: '#fff', border: 'none', borderRadius: '12px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>
+              style={{
+                width: '100%', marginTop: '16px', padding: '12px',
+                background: selectedMethod.color, color: '#fff',
+                border: 'none', borderRadius: '12px',
+                fontSize: '14px', fontWeight: '600', cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLElement).style.filter = 'brightness(1.1)';
+                (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 20px rgba(0,0,0,0.35)';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLElement).style.filter = '';
+                (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 14px rgba(0,0,0,0.25)';
+              }}>
                 我知道了 💪
               </button>
             </div>

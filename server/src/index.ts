@@ -18,6 +18,7 @@ import goalRouter from './routes/goal.js';
 import skillRouter from './routes/skills.js';
 import pushRouter from './routes/push.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { resolveIP } from './services/ipGeo.js';
 import knowledgeRouter from './routes/knowledge.js';
 import quoteRouter from './routes/quote.js';
 import { startScheduler } from './services/pushScheduler.js';
@@ -71,6 +72,7 @@ app.use((req, res, next) => {
   const authHeader = req.headers.authorization;
   if (authHeader?.startsWith('Bearer ')) {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const jwt = require('jsonwebtoken');
       const decoded = jwt.verify(authHeader.substring(7), process.env.JWT_SECRET || 'your-secret-key');
       if (decoded.userId) userInfo = dim(` user=${decoded.userId}`);
@@ -103,15 +105,42 @@ app.use((req, res, next) => {
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
+// CORS 配置：从环境变量读取允许的来源列表
+const CORS_ORIGINS = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map(origin => origin.trim())
+  : ['http://localhost:5173', 'http://localhost:3000'];
+
 app.use(cors({
-  origin: '*',
+  origin: CORS_ORIGINS,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
 }));
+
+// 安全响应头中间件
+app.use((req, res, next) => {
+  // 防止 MIME 类型嗅探
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  // 防止点击劫持
+  res.setHeader('X-Frame-Options', 'DENY');
+  // 启用 XSS 保护
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  // 强制 HTTPS（HSTS）
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  // 内容安全策略
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'");
+  // 引用策略控制
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // 权限策略（禁用敏感设备API）
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  next();
+});
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use((req, res, next) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (req as any).prisma = prisma;
   next();
 });
@@ -139,17 +168,28 @@ app.use(async (req, res, next) => {
     return next();
   }
 
+  // 跳过健康检查、静态资源等自动请求，避免污染访问统计
+  const skipPaths = ['/api/health', '/health', '/api/ready', '/api/live', '/readyz', '/livez', '/favicon.ico'];
+  if (skipPaths.includes(req.path) || req.path.startsWith('/api/health')) {
+    return next();
+  }
+
   const clientIP = req.headers['x-forwarded-for']?.toString().split(',')[0] ||
                    req.headers['x-real-ip']?.toString() ||
                    req.socket?.remoteAddress ||
                    'unknown';
 
+  const cleanIP = clientIP.replace('::ffff:', '');
+
   const userAgent = req.headers['user-agent']?.toString() || '';
   let browser = 'Unknown';
   let os = 'Unknown';
   let device = 'desktop';
-  let country = null;
-  let city = null;
+  let country: string | null = null;
+  let city: string | null = null;
+  let region: string | null = null;
+  let lat: number | null = null;
+  let lng: number | null = null;
 
   if (userAgent.includes('Chrome') && !userAgent.includes('Edg')) browser = 'Chrome';
   else if (userAgent.includes('Firefox')) browser = 'Firefox';
@@ -163,25 +203,46 @@ app.use(async (req, res, next) => {
   else if (userAgent.includes('Android')) { os = 'Android'; device = 'mobile'; }
   else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) { os = 'iOS'; device = userAgent.includes('iPad') ? 'tablet' : 'mobile'; }
 
-  if (clientIP === '::1' || clientIP === '127.0.0.1') {
+  // IP 地理位置解析（同步等待结果，确保写入完整数据）
+  let geo = null;
+  try {
+    geo = await resolveIP(cleanIP);
+    if (geo) {
+      country = geo.country;
+      city = geo.city || geo.regionName;
+      region = geo.regionName;
+      lat = geo.lat;
+      lng = geo.lon;
+    }
+  } catch {
+    // 解析失败时保持 null，后续用默认值
+  }
+
+  // 本地开发环境兜底
+  if (!country && (cleanIP === '127.0.0.1' || cleanIP === '::1' || cleanIP === 'unknown')) {
     country = '本地';
     city = 'localhost';
+    lat = 39.9042; lng = 116.4074; // 北京坐标作为默认
   }
 
   try {
     await prisma.visitor.create({
       data: {
-        ip: clientIP.replace('::ffff:', ''),
+        ip: cleanIP,
         path: req.path,
         browser,
         os,
         device,
-        country,
-        city,
+        country: country || null,
+        city: city || null,
+        region: region || null,
+        lat: lat || null,
+        lng: lng || null,
       },
     });
+    console.log(`[Visitor] 📍 ${cleanIP} → ${country || '?'} / ${city || '?'} (${lat?.toFixed(2)},${lng?.toFixed(2)}) ${req.path}`);
   } catch (e) {
-    console.error('Failed to record visitor:', e);
+    console.error('[Visitor] 记录失败:', e);
   }
 
   next();
@@ -193,12 +254,6 @@ app.get('/api/health', (req, res) => {
 
 app.get('/', (req, res) => {
   res.json({ message: 'Growth Dashboard API', version: '1.0.0', endpoints: ['/api/auth/login', '/api/users', '/api/checkins'] });
-});
-
-app.post('/test-login', async (req, res) => {
-  const { username, password } = req.body;
-  console.log('Test route received:', username, password);
-  res.json({ received: { username, password } });
 });
 
 app.use(errorHandler);

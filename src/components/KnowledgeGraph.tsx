@@ -1,6 +1,6 @@
-﻿﻿﻿﻿﻿﻿﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
-import type { KnowledgeGraphData } from '../lib/api';
+import type { KnowledgeEdge, KnowledgeGraphData } from '../lib/api';
 
 interface Props {
   data: KnowledgeGraphData | null;
@@ -24,7 +24,7 @@ const nodeTypeConfig: Record<string, { size: number; color: string }> = {
   ARTICLE: { size: 12, color: '#ff6b6b' },
 };
 
-export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) {
+export function KnowledgeGraph({ data, loading, onNodeClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
 
@@ -62,7 +62,7 @@ export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) 
       SIMILAR_TO: '相似', DEPENDS_ON: '依赖', AUTHORED_BY: '作者', SUPERCEDES: '替代',
     };
 
-    const edges = data.edges.map((e) => ({
+    const edges = data.edges.map((e: KnowledgeEdge) => ({
       source: e.fromId,
       target: e.toId,
       lineStyle: {
@@ -73,7 +73,7 @@ export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) 
       },
       label: {
         show: true,
-        formatter: relationLabels[(e as any).relation] || (e as any).relation || '',
+        formatter: relationLabels[e.relation] || e.relation || '',
         color: 'rgba(0,240,255,0.7)',
         fontSize: 9,
         fontFamily: "'Courier New', monospace",
@@ -84,10 +84,9 @@ export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) 
     const option: echarts.EChartsOption = {
       tooltip: {
         trigger: 'item',
-        formatter: (params: any) => {
+        formatter: (params) => {
           if (params.dataType === 'edge') return '';
           const name = params.name;
-          const type = params.data?.category ?? '';
           return `<span style="color:var(--matrix-green);font-family:'Courier New',monospace">${name}</span>`;
         },
         backgroundColor: 'rgba(10,10,10,0.78)',
@@ -131,7 +130,7 @@ export function KnowledgeGraph({ data, loading, onNodeClick, category }: Props) 
     chart.setOption(option, true);
 
     chart.off('click');
-    chart.on('click', (params: any) => {
+    chart.on('click', (params) => {
       if (params.dataType === 'node' && params.data?.id) {
         onNodeClick(params.data.id);
       }

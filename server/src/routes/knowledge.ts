@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { authenticate, optionalAuth, AuthRequest } from '../middleware/auth.js';
+import { authenticate, AuthRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
@@ -11,7 +11,7 @@ function sharedPrisma(): PrismaClient {
   return _prisma;
 }
 
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 router.get('/categories', asyncHandler(async (req, res) => {
   const prisma = sharedPrisma();
@@ -48,7 +48,7 @@ router.get('/nodes', asyncHandler(async (req, res) => {
   const prisma = sharedPrisma();
   const { type, category, limit = 50 } = req.query;
 
-  const where: any = {};
+  const where: Record<string, unknown> = {};
   if (type) where.type = type as string;
   if (category) where.category = category as string;
 
@@ -89,9 +89,9 @@ router.get('/nodes/:id', asyncHandler(async (req, res) => {
 
 router.get('/graph', asyncHandler(async (req, res) => {
   const prisma = sharedPrisma();
-  const { category, depth = 2 } = req.query;
+  const { category } = req.query;
 
-  const nodeWhere: any = {};
+  const nodeWhere: Record<string, unknown> = {};
   if (category) nodeWhere.category = category as string;
 
   const nodes = await prisma.knowledgeNode.findMany({
@@ -140,7 +140,7 @@ router.get('/search', asyncHandler(async (req, res) => {
     return;
   }
 
-  const where: any = {
+  const where: Record<string, unknown> = {
     name: { contains: String(q) },
   };
   if (type) where.type = type as string;
@@ -249,7 +249,7 @@ router.post('/extract', authenticate, asyncHandler(async (req: AuthRequest, res)
       });
       if (!existingEdge) {
         await prisma.knowledgeEdge.create({
-          data: { fromId: postNode.id, toId: node.id, relation: entity.relation as any, weight: 1 },
+          data: { fromId: postNode.id, toId: node.id, relation: entity.relation as Prisma.RelationType, weight: 1 },
         });
       }
 
@@ -290,7 +290,7 @@ async function ensureNode(prisma: PrismaClient, id: string, name: string, type: 
     data: {
       id,
       name,
-      type: type as any,
+      type: type as Prisma.NodeType,
       category,
       articleId,
       icon,
@@ -310,8 +310,6 @@ interface ExtractedEntity {
 function extractEntitiesFromText(text: string): ExtractedEntity[] {
   if (!text) return [];
   const entities: ExtractedEntity[] = [];
-  const lower = text.toLowerCase();
-
   const rules: { pattern: RegExp; type: string; relation: string; nameTransform?: (m: RegExpExecArray) => string }[] = [
     { pattern: /人工智能|AI|artificial intelligence/gi, type: 'CONCEPT', relation: 'HAS_TAG' },
     { pattern: /机器学习|machine learning|ML/gi, type: 'CONCEPT', relation: 'HAS_TAG' },
@@ -428,7 +426,7 @@ router.post('/seed', authenticate, asyncHandler(async (req: AuthRequest, res) =>
 
   for (const node of nodes) {
     await prisma.knowledgeNode.create({
-      data: { id: node.id, name: node.name, type: node.type as any, category: node.category, icon: node.icon, weight: node.weight },
+      data: { id: node.id, name: node.name, type: node.type as Prisma.NodeType, category: node.category, icon: node.icon, weight: node.weight },
     });
   }
 
@@ -471,7 +469,7 @@ router.post('/seed', authenticate, asyncHandler(async (req: AuthRequest, res) =>
       data: {
         fromId: edge.from,
         toId: edge.to,
-        relation: edge.relation as any,
+        relation: edge.relation as Prisma.RelationType,
         weight: 1.0,
       },
     });
@@ -538,7 +536,7 @@ router.post('/sync-blog', authenticate, asyncHandler(async (req: AuthRequest, re
             });
           }
         }
-      } catch {}
+      } catch { /* ignore */ }
     }
 
     synced++;

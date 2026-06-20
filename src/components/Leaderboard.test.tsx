@@ -23,6 +23,7 @@ describe('Leaderboard', () => {
       ok: true,
       json: () => Promise.resolve({ rankings: mockRankings }),
     });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).fetch = mockFetch;
   });
 

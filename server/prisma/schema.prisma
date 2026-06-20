@@ -167,6 +167,9 @@ model Visitor {
   ip        String
   country   String?
   city      String?
+  lat       Float?   // IP地理位置-纬度
+  lng       Float?   // IP地理位置-经度
+  region    String?  // 省份/州
   device    String?
   browser   String?
   os        String?
@@ -175,6 +178,7 @@ model Visitor {
 
   @@index([ip])
   @@index([visitedAt])
+  @@index([country])
 }
 
 model Goal {

@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 const THEME_CLASSICS = [
   { id: 'terminal', label: '矩阵终端', preview: '#39ff14', accentStyle: { background: '#39ff14' } },
@@ -10,24 +10,25 @@ const THEME_CLASSICS = [
 ];
 
 const THEME_CONTRASTS = [
-  { id: 'neon', label: '霓虹蓝紫', preview: '#00B9FB', accentStyle: { background: 'linear-gradient(135deg, #00B9FB, #8F00FF)' } },
-  { id: 'lime', label: '青柠炭黑', preview: '#BFFF00', accentStyle: { background: '#BFFF00' } },
   { id: 'royal', label: '帝王紫黄', preview: '#7209B7', accentStyle: { background: 'linear-gradient(135deg, #7209B7, #FFDA00)' } },
   { id: 'sakura', label: '樱花墨绿', preview: '#FF8FA3', accentStyle: { background: 'linear-gradient(135deg, #FF8FA3, #1A4D2E)' } },
   { id: 'mint', label: '冰薄荷红', preview: '#00F5D4', accentStyle: { background: 'linear-gradient(135deg, #00F5D4, #E63946)' } },
-  { id: 'lava', label: '熔岩深海', preview: '#FF5E0E', accentStyle: { background: 'linear-gradient(135deg, #FF5E0E, #0A2342)' } },
   { id: 'berry', label: '莓果荧光', preview: '#E30B5C', accentStyle: { background: 'linear-gradient(135deg, #E30B5C, #76FF03)' } },
-  { id: 'blaze', label: '炽橙电蓝', preview: '#FF7900', accentStyle: { background: 'linear-gradient(135deg, #FF7900, #0022FF)' } },
 ];
 
-const ALL_THEMES = [...THEME_CLASSICS, ...THEME_CONTRASTS];
+const THEME_LIGHT = [
+  { id: 'paper', label: '纸质暖色', preview: '#c48838', accentStyle: { background: 'linear-gradient(135deg, #f5f0e6, #c48838)' } },
+  { id: 'aurora', label: '北极光', preview: '#00d4aa', accentStyle: { background: 'linear-gradient(135deg, #00d4aa, #7c3aed)' } },
+];
+
+const ALL_THEMES = [...THEME_CLASSICS, ...THEME_CONTRASTS, ...THEME_LIGHT];
 
 export function ThemeSwitcher() {
   const [active, setActive] = useState(() => {
     try {
       const saved = localStorage.getItem('growth-dashboard-theme');
       if (saved && ALL_THEMES.some(t => t.id === saved)) return saved;
-    } catch {}
+    } catch { /* ignore */ }
     return 'terminal';
   });
 
@@ -40,11 +41,35 @@ export function ThemeSwitcher() {
     }
     try {
       localStorage.setItem('growth-dashboard-theme', active);
-    } catch {}
+    } catch { /* ignore */ }
   }, [active]);
 
   const handleThemeChange = (themeId: string) => {
+    // 触发主题切换闪光效果
+    triggerThemeFlash(themeId);
     setActive(themeId);
+  };
+
+  // 主题切换闪光动画
+  const triggerThemeFlash = (newTheme: string) => {
+    const isLight = newTheme === 'paper';
+    const wasLight = active === 'paper';
+    const crossMode = isLight !== wasLight;
+
+    if (crossMode) {
+      // 暗色↔亮色 切换：全屏遮罩过渡
+      const overlay = document.createElement('div');
+      overlay.className = 'theme-transition-overlay';
+      overlay.style.background = isLight ? '#f5f0e6' : '#0a0a0a';
+      document.body.appendChild(overlay);
+      setTimeout(() => overlay.remove(), 400);
+    } else {
+      // 同类型主题切换：闪光效果
+      const flash = document.createElement('div');
+      flash.className = 'theme-switch-flash';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 550);
+    }
   };
 
   const renderGroup = (themes: typeof THEME_CLASSICS, label: string) => (
@@ -85,6 +110,7 @@ export function ThemeSwitcher() {
       </div>
       {renderGroup(THEME_CLASSICS, '经典')}
       {renderGroup(THEME_CONTRASTS, '撞色')}
+      {renderGroup(THEME_LIGHT, '亮色')}
     </div>
   );
 }

@@ -5,12 +5,12 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
 
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
   const { type } = req.query;
-  const where: any = { userId: req.userId };
+  const where: unknown = { userId: req.userId };
   if (type) where.type = type;
 
   const reviews = await prisma.review.findMany({

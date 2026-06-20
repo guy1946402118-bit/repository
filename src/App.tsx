@@ -27,6 +27,7 @@ import { FocusPage } from './pages/FocusPage';
 import { ToastContainer } from './components/Toast';
 import { PushRegistration } from './components/PushRegistration';
 import { CommandPalette } from './components/CommandPalette';
+import './i18n/config'; // Initialize i18n on app load
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { currentUser } = useUserStore();

@@ -3,11 +3,20 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 
 dotenv.config();
 
 const router = Router();
-const JWT_SECRET = 'your-secret-key';
+
+function generateSecret(): string {
+  return crypto.randomBytes(64).toString('hex');
+}
+
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+  console.warn('[WARNING] JWT_SECRET environment variable not set. Using auto-generated secret. Tokens will be invalid on restart.');
+  return generateSecret();
+})();
 
 router.post('/register', async (req: Request, res: Response) => {
   const { username, password } = req.body;
@@ -36,7 +45,7 @@ router.post('/register', async (req: Request, res: Response) => {
 
     const token = jwt.sign({ adminId: admin.id, userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: { id: user.id, name: user.name, role: 'ADMIN' }, isAdmin: true });
-  } catch (error) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   } finally {
     await prisma.$disconnect();
@@ -70,7 +79,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const token = jwt.sign({ adminId: admin.id, userId: user.id }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points }, isAdmin: true });
-  } catch (error) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   } finally {
     await prisma.$disconnect();
@@ -108,7 +117,7 @@ router.post('/user/register', async (req: Request, res: Response) => {
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points } });
-  } catch (error) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   } finally {
     await prisma.$disconnect();
@@ -116,21 +125,28 @@ router.post('/user/register', async (req: Request, res: Response) => {
 });
 
 router.post('/user/login', async (req: Request, res: Response) => {
-  const { name, password } = req.body;
-  if (!name) {
-    return res.status(400).json({ error: 'Name required' });
-  }
-
-  const prisma = new PrismaClient();
-  try {
-    const user = await prisma.user.findFirst({ where: { name } });
-    if (!user) {
-      return res.status(401).json({ error: 'User not found' });
+    const { name, password } = req.body;
+    if (!name || !password) {
+      return res.status(400).json({ error: 'Name and password required' });
     }
 
-    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
+    const prisma = new PrismaClient();
+    try {
+      const user = await prisma.user.findFirst({ where: { name } });
+      if (!user) {
+        return res.status(401).json({ error: 'User not found' });
+      }
+
+      if (user.password) {
+        const valid = await bcrypt.compare(password, user.password);
+        if (!valid) {
+          return res.status(401).json({ error: '密码错误' });
+        }
+      }
+
+      const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
     res.json({ token, user: { id: user.id, name: user.name, role: user.role, points: user.points } });
-  } catch (error) {
+  } catch {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Failed' });
   } finally {

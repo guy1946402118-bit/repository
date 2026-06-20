@@ -22,7 +22,7 @@ async function main() {
       }
       console.log('Admin Lan created successfully');
     }
-  } catch (e) {
+  } catch {
     console.error('Error:', e.message);
   } finally {
     await prisma.$disconnect();

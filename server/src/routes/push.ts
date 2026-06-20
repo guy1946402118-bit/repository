@@ -36,11 +36,11 @@ router.post('/trigger', authenticate, asyncHandler(async (req: AuthRequest, res)
         timestamp: new Date().toISOString(),
       }
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('[PushTrigger] 推送任务失败:', error);
     res.status(500).json({ 
       success: false, 
-      message: `推送任务失败: ${error.message}`,
+      message: `推送任务失败: ${(error instanceof Error ? error.message : String(error))}`,
       error: error.stack
     });
   }
@@ -100,11 +100,11 @@ router.post('/test', authenticate, asyncHandler(async (req: AuthRequest, res) =>
     }
 
     res.json(result);
-  } catch (error: any) {
+  } catch (error) {
     console.error('[PushTest] 测试推送失败:', error);
     res.status(500).json({ 
       success: false, 
-      message: `测试推送失败: ${error.message}` 
+      message: `测试推送失败: ${(error instanceof Error ? error.message : String(error))}` 
     });
   }
 }));
@@ -133,9 +133,9 @@ router.post('/email', authenticate, asyncHandler(async (req: AuthRequest, res) =
     });
 
     res.json({ success: true, message: '邮件发送成功' });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Email send error:', error);
-    res.status(500).json({ success: false, message: `邮件发送失败: ${error.message}` });
+    res.status(500).json({ success: false, message: `邮件发送失败: ${(error instanceof Error ? error.message : String(error))}` });
   }
 }));
 
@@ -182,7 +182,7 @@ router.post('/sms', authenticate, asyncHandler(async (req: AuthRequest, res) => 
         body: params,
       });
 
-      const result = await response.json() as any;
+      const result = await response.json() as { errcode?: number; errmsg?: string; success?: boolean; message?: string };
       if (result.Code === 'OK') {
         res.json({ success: true, message: '短信发送成功' });
       } else {
@@ -195,9 +195,9 @@ router.post('/sms', authenticate, asyncHandler(async (req: AuthRequest, res) => 
     } else {
       res.status(400).json({ success: false, message: '不支持的短信服务商' });
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('SMS send error:', error);
-    res.status(500).json({ success: false, message: `短信发送失败: ${error.message}` });
+    res.status(500).json({ success: false, message: `短信发送失败: ${(error instanceof Error ? error.message : String(error))}` });
   }
 }));
 
@@ -218,15 +218,15 @@ router.post('/wechat', authenticate, asyncHandler(async (req: AuthRequest, res) 
       }),
     });
 
-    const result = await response.json() as any;
+    const result = await response.json() as { errcode?: number; errmsg?: string; success?: boolean; message?: string };
     if (result.errcode === 0) {
       res.json({ success: true, message: '微信消息发送成功' });
     } else {
       res.status(500).json({ success: false, message: `微信消息发送失败: ${result.errmsg}` });
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('WeChat send error:', error);
-    res.status(500).json({ success: false, message: `微信消息发送失败: ${error.message}` });
+    res.status(500).json({ success: false, message: `微信消息发送失败: ${(error instanceof Error ? error.message : String(error))}` });
   }
 }));
 

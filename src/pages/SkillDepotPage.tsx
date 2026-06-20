@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useUserStore } from '../stores/userStore';
 import { skillApi } from '../lib/api';
 import { showToast } from '../components/Toast';
@@ -88,7 +88,7 @@ export function SkillDepotPage() {
       setTotalPages(res?.pagination?.totalPages || 1);
       setStats(st);
       setAllTags(tg || []);
-    } catch (e) { /* */ }
+    } catch { /* */ }
     setLoading(false);
   }, [filterType, filterCategory, searchQuery, sortMode, currentPage]);
 
@@ -212,7 +212,7 @@ export function SkillDepotPage() {
             background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
             borderRadius: '12px', padding: '12px 20px', minWidth: '120px',
           }}>
-            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', marginBottom: '4px', textTransform: 'uppercase' }}>{st.l}</div>
+            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginBottom: '4px', textTransform: 'uppercase' }}>{st.l}</div>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: st.c }}>{st.v}</div>
           </div>
         ))}
@@ -259,7 +259,7 @@ export function SkillDepotPage() {
               style={{
                 padding: '8px 14px', background: sortMode === m ? 'rgba(0,240,255,0.1)' : 'transparent',
                 border: 'none', color: sortMode === m ? '#00f0ff' : 'rgba(255,255,255,0.4)',
-                fontSize: '11px', cursor: 'pointer', fontFamily: 'inherit',
+                fontSize: '12px', cursor: 'pointer', fontFamily: 'inherit',
               }}>
               {m === 'latest' ? '🕐 最新' : m === 'effective' ? '⭐ 最有效' : '🔄 最常用'}
             </button>
@@ -279,15 +279,15 @@ export function SkillDepotPage() {
       {/* ===== 标签云 ===== */}
       {allTags.length > 0 && (
         <div style={{ marginBottom: '16px', display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginRight: '4px' }}>🏷️</span>
+          <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.3)', marginRight: '4px' }}>🏷️</span>
           {allTags.sort((a, b) => b.count - a.count).slice(0, 20).map(t => (
             <span key={t.name} style={{
-              padding: '3px 10px', borderRadius: '20px', fontSize: '10px',
+              padding: '3px 10px', borderRadius: '20px', fontSize: '11px',
               background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)',
               color: 'rgba(255,255,255,0.6)', cursor: 'pointer',
             }} onClick={() => { setSearchQuery(t.name); setCurrentPage(1); }}>{t.name} <span style={{ color: 'rgba(255,255,255,0.3)' }}>{t.count}</span></span>
           ))}
-          {allTags.length > 20 && <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)' }}>+{allTags.length - 20}...</span>}
+          {allTags.length > 20 && <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)' }}>+{allTags.length - 20}...</span>}
         </div>
       )}
 
@@ -326,28 +326,28 @@ export function SkillDepotPage() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <span style={{
                         display: 'inline-block', padding: '2px 8px', borderRadius: '6px',
-                        fontSize: '10px', color: cfg.color, background: cfg.bg, marginRight: '8px',
+                        fontSize: '11px', color: cfg.color, background: cfg.bg, marginRight: '8px',
                       }}>{cfg.icon} {cfg.label}</span>
-                      <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)' }}>
+                      <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)' }}>
                         {CATEGORIES.find(c => c.key === skill.category)?.icon || '📌'} {CATEGORIES.find(c => c.key === skill.category)?.label || skill.category}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: '4px' }}>
                       <button onClick={e => { e.stopPropagation(); handleMarkUsed(skill.id); }}
                         style={{
-                          padding: '2px 8px', borderRadius: '6px', fontSize: '9px',
+                          padding: '2px 8px', borderRadius: '6px', fontSize: '11px',
                           background: 'var(--matrix-green-dim)', border: '1px solid var(--matrix-green-dim)',
                           color: 'var(--matrix-green)', cursor: 'pointer', fontFamily: 'inherit',
                         }}>使用</button>
                       <button onClick={e => { e.stopPropagation(); handleOpenEdit(skill); }}
                         style={{
-                          padding: '2px 6px', borderRadius: '6px', fontSize: '9px',
+                          padding: '2px 6px', borderRadius: '6px', fontSize: '11px',
                           background: 'transparent', border: '1px solid rgba(255,255,255,0.1)',
                           color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'inherit',
                         }}>✏️</button>
                       <button onClick={e => { e.stopPropagation(); setShowDeleteConfirm(skill.id); }}
                         style={{
-                          padding: '2px 6px', borderRadius: '6px', fontSize: '9px',
+                          padding: '2px 6px', borderRadius: '6px', fontSize: '11px',
                           background: 'transparent', border: '1px solid rgba(255,107,107,0.1)',
                           color: 'rgba(255,107,107,0.5)', cursor: 'pointer', fontFamily: 'inherit',
                         }}>🗑</button>
@@ -359,7 +359,7 @@ export function SkillDepotPage() {
                   </div>
 
                   <div style={{
-                    fontSize: '10px', color: 'rgba(255,255,255,0.45)', lineHeight: '1.5',
+                    fontSize: '12px', color: 'rgba(255,255,255,0.45)', lineHeight: '1.5',
                     maxHeight: isExpanded ? 'none' : '36px', overflow: 'hidden',
                   }}>
                     {(skill.content || '').slice(0, isExpanded ? 5000 : 120)}
@@ -369,11 +369,11 @@ export function SkillDepotPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {renderStars(skill.id, skill.effectiveness)}
-                      <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.3)' }}>
+                      <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)' }}>
                         已用 {skill.usageCount} 次
                       </span>
                     </div>
-                    <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.2)' }}>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.2)' }}>
                       {formatDate(skill.createdAt)}
                     </div>
                   </div>
@@ -382,7 +382,7 @@ export function SkillDepotPage() {
                     <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }}>
                       {tags.map(t => (
                         <span key={t} style={{
-                          padding: '1px 7px', borderRadius: '10px', fontSize: '9px',
+                          padding: '1px 7px', borderRadius: '10px', fontSize: '11px',
                           background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.35)',
                         }}>{t}</span>
                       ))}
@@ -390,7 +390,7 @@ export function SkillDepotPage() {
                   )}
 
                   {skill.source && (
-                    <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.2)', marginTop: '6px' }}>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.2)', marginTop: '6px' }}>
                       来源: {skill.source}
                     </div>
                   )}
@@ -427,6 +427,7 @@ export function SkillDepotPage() {
         <div onClick={() => setShowModal(false)} style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
+          animation: 'fadeScaleIn 0.2s ease both',
         }}>
           <div onClick={e => e.stopPropagation()} style={{
             background: '#0a0f1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px',
@@ -547,16 +548,17 @@ export function SkillDepotPage() {
       {/* ===== 删除确认 ===== */}
       {showDeleteConfirm && (
         <div onClick={() => setShowDeleteConfirm(null)} style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 100,
+          position: 'fixed', inset: 0, background: 'rgba(60,0,0,0.75)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
+          animation: 'fadeScaleIn 0.2s ease both',
         }}>
           <div onClick={e => e.stopPropagation()} style={{
-            background: '#0a0f1a', border: '1px solid rgba(255,107,107,0.2)', borderRadius: '16px',
+            background: '#0a0f1a', border: '1px solid rgba(255,80,80,0.3)', borderRadius: '16px',
             padding: '24px', textAlign: 'center',
           }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>⚠️</div>
             <div style={{ fontSize: '14px', color: '#fff', marginBottom: '6px' }}>确认移除此技能?</div>
-            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginBottom: '16px' }}>此操作不可恢复</div>
+            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.3)', marginBottom: '16px' }}>此操作不可恢复</div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
               <button onClick={() => setShowDeleteConfirm(null)}
                 style={{

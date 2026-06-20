@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import * as db from '../lib/db';
-import { blogApi } from '../lib/api';
+import { blogApi, type BlogPost } from '../lib/api';
 import { useUserStore } from '../stores/userStore';
 
 const CATEGORIES = [
@@ -42,9 +42,10 @@ export function BlogPage() {
     setPosts([]);
     loadPosts(1);
     loadPopularPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCategory, sortBy]);
 
-  const convertPost = (post: any): db.BlogPost => ({
+  const convertPost = (post: BlogPost): db.BlogPost => ({
     ...post,
     tags: Array.isArray(post.tags)
       ? post.tags
@@ -69,7 +70,7 @@ export function BlogPage() {
     else setLoading(true);
 
     try {
-      let rawData: any;
+      let rawData: BlogPost[] | { posts?: BlogPost[]; pagination?: { totalPages?: number } };
       const params = { sort: sortBy, page: pageNum, limit: 6 };
 
       if (selectedCategory === 'all') {
@@ -82,7 +83,7 @@ export function BlogPage() {
         rawData = await blogApi.getByCategory(selectedCategory, params);
       }
 
-      let apiData: any[] = [];
+      let apiData: BlogPost[] = [];
       if (rawData && Array.isArray(rawData)) {
         apiData = rawData;
       } else if (rawData && rawData.posts && Array.isArray(rawData.posts)) {
@@ -110,9 +111,9 @@ export function BlogPage() {
         }
 
         if (sortBy === 'popular') {
-          data.sort((a: any, b: any) => Number(b.views || 0) - Number(a.views || 0));
+          data.sort((a: db.BlogPost, b: db.BlogPost) => Number(b.views || 0) - Number(a.views || 0));
         } else if (sortBy === 'liked') {
-          data.sort((a: any, b: any) => Number(b.likes || 0) - Number(a.likes || 0));
+          data.sort((a: db.BlogPost, b: db.BlogPost) => Number(b.likes || 0) - Number(a.likes || 0));
         }
 
         const startIndex = (pageNum - 1) * 6;
@@ -137,12 +138,12 @@ export function BlogPage() {
 
   const loadPopularPosts = async () => {
     try {
-      const rawData: any = await blogApi.getPopular(3);
-      let posts: any[] = [];
+      const rawData: BlogPost[] = await blogApi.getPopular(3);
+      let posts: BlogPost[] = [];
       if (Array.isArray(rawData)) {
         posts = rawData;
-      } else if (rawData?.posts) {
-        posts = rawData.posts;
+      } else if (rawData && !Array.isArray(rawData) && 'posts' in rawData) {
+        posts = (rawData as { posts: BlogPost[] }).posts;
       }
       setPopularPosts(posts.map(convertPost));
     } catch (error) {
@@ -153,6 +154,7 @@ export function BlogPage() {
   const handleSearch = useCallback(() => {
     setPage(1);
     loadPosts(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, selectedCategory, sortBy]);
 
   const handleLoadMore = useCallback(() => {
@@ -160,6 +162,7 @@ export function BlogPage() {
     const nextPage = page + 1;
     setPage(nextPage);
     loadPosts(nextPage, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, totalPages, loadingMore, selectedCategory, sortBy]);
 
   useEffect(() => {

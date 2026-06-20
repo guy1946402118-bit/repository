@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DashboardPage > 快照测试 > 应匹配快照 1`] = `
+<div>
+  <div
+    style="padding: 40px; text-align: center;"
+  >
+    <h2
+      style="color: rgb(255, 255, 255); font-size: 24px;"
+    >
+      dashboard.title
+    </h2>
+    <p
+      style="color: rgba(255, 255, 255, 0.5); margin-top: 12px;"
+    >
+      dashboard.replaced
+    </p>
+  </div>
+</div>
+`;

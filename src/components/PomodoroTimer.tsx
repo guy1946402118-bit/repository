@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { showToast } from './Toast';
 
@@ -33,6 +34,8 @@ export function PomodoroTimer({
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
   const pausedTimeRef = useRef<number>(0);
+  const sessionsRef = useRef(0);
+  const { t } = useTranslation();
 
   const getTotalTime = useCallback((m: TimerMode) => {
     switch (m) {
@@ -47,6 +50,10 @@ export function PomodoroTimer({
   }, [mode, getTotalTime]);
 
   useEffect(() => {
+    sessionsRef.current = sessions;
+  }, [sessions]);
+
+  useEffect(() => {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
@@ -54,6 +61,7 @@ export function PomodoroTimer({
 
   const playSound = (type: 'start' | 'complete') => {
     try {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
@@ -73,7 +81,7 @@ export function PomodoroTimer({
       oscillator.start();
       gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.3);
       oscillator.stop(audioContext.currentTime + 0.3);
-    } catch {}
+    } catch { /* ignore */ }
   };
 
   const handleComplete = useCallback(() => {
@@ -82,16 +90,17 @@ export function PomodoroTimer({
     playSound('complete');
 
     const duration = getTotalTime(mode);
-    
+
     if (mode === 'work') {
-      const newSessions = sessions + 1;
+      const newSessions = sessionsRef.current + 1;
+      sessionsRef.current = newSessions;
       setSessions(newSessions);
       setTotalFocusTime(prev => prev + defaultWorkMinutes);
-      
+
       showToast({
         type: 'achievement',
-        title: '🍅 番茄完成！',
-        message: `+${MODE_CONFIG.work.points} 积分 · 已完成 ${newSessions} 个番茄`,
+        title: t('focus.pomodoroComplete'),
+        message: `\u271310 ${t('focus.pomodoroPoints')} \u00b7 ${t('focus.pomodoroCount').replace('{{count}}', String(newSessions))}`,
         duration: 4000,
       });
 
@@ -105,13 +114,13 @@ export function PomodoroTimer({
     } else {
       showToast({
         type: 'info',
-        title: '休息结束',
-        message: '准备好继续专注了吗？',
+        title: t('focus.breakOver'),
+        message: t('focus.breakOverMsg'),
         duration: 3000,
       });
       setMode('work');
     }
-  }, [mode, sessions, defaultWorkMinutes, longBreakInterval, getTotalTime, onSessionComplete]);
+  }, [mode, defaultWorkMinutes, longBreakInterval, getTotalTime, onSessionComplete]);
 
   const start = () => {
     if (status === 'running') return;
@@ -177,7 +186,12 @@ export function PomodoroTimer({
   };
 
   const progress = 1 - timeLeft / getTotalTime(mode);
-  const config = MODE_CONFIG[mode];
+  const modeConfigMap = {
+      work: { label: t('focus.modeWorking'), color: '#00ff88', bg: 'rgba(0,255,136,0.1)', points: 10 },
+      break: { label: t('focus.modeBreak'), color: '#00f0ff', bg: 'rgba(0,240,255,0.1)', points: 0 },
+      longBreak: { label: t('focus.modeLongBreak'), color: '#ff6b9d', bg: 'rgba(255,107,157,0.1)', points: 0 },
+    };
+    const config = modeConfigMap[mode];
 
   return (
     <div style={{
@@ -243,7 +257,7 @@ export function PomodoroTimer({
               color: 'rgba(255,255,255,0.4)',
               marginTop: '4px',
             }}>
-              专注中...
+              {t('focus.focusingDot')}
             </div>
           )}
         </div>
@@ -266,7 +280,7 @@ export function PomodoroTimer({
               boxShadow: `0 4px 20px ${config.color}40`,
             }}
           >
-            ▶ 开始专注
+            {t('focus.startFocus')}
           </button>
         )}
         {status === 'running' && (
@@ -284,7 +298,7 @@ export function PomodoroTimer({
                 fontFamily: "'Courier New', monospace",
               }}
             >
-              ⏸ 暂停
+              {t('focus.pauseBtn')}
             </button>
             <button
               onClick={reset}
@@ -299,7 +313,7 @@ export function PomodoroTimer({
                 fontFamily: "'Courier New', monospace",
               }}
             >
-              ↺ 重置
+              {t('focus.resetBtn')}
             </button>
           </>
         )}
@@ -319,7 +333,7 @@ export function PomodoroTimer({
                 fontFamily: "'Courier New', monospace",
               }}
             >
-              ▶ 继续
+              {t('focus.resumeBtn')}
             </button>
             <button
               onClick={reset}
@@ -355,7 +369,7 @@ export function PomodoroTimer({
           <span style={{ color: config.color, fontWeight: 'bold' }}>{totalFocusTime}</span> 分钟
         </div>
         <div>
-          <span style={{ color: config.color, fontWeight: 'bold' }}>{sessions * MODE_CONFIG.work.points}</span> 积分
+          <span style={{ color: config.color, fontWeight: 'bold' }}>{sessions * MODE_CONFIG.work.points}</span> {t('common.points')}
         </div>
       </div>
 
@@ -374,7 +388,7 @@ export function PomodoroTimer({
             fontFamily: "'Courier New', monospace",
           }}
         >
-          跳过 →
+          {t('focus.skipBtn')}
         </button>
       )}
     </div>

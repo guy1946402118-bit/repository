@@ -111,9 +111,9 @@ export function BlogEditorPage() {
         post = await blogApi.create(postData);
       }
       navigate(`/blog/${post.slug}`);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to save blog post:', error);
-      alert('保存失败: ' + (error.message || '未知错误'));
+      alert('保存失败: ' + ((error instanceof Error ? (error instanceof Error ? error.message : String(error)) : String(error)) || '未知错误'));
     }
     setSaving(false);
   };

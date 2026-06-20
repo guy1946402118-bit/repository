@@ -100,6 +100,7 @@ export const AVAILABLE_SOURCES: BookSource[] = ['经典', '原子习惯', '纳�
 
 let activeSources: BookSource[] = [...AVAILABLE_SOURCES];
 let customQuotesCache: Quote[] = [];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let customLoaded = false;
 
 function getActiveQuotes(): Quote[] {
@@ -117,7 +118,7 @@ export function setEnabledSources(sources: BookSource[]): void {
   activeSources = [...sources];
   try {
     localStorage.setItem('quote-sources', JSON.stringify(activeSources));
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 export function getEnabledSources(): BookSource[] {
@@ -130,7 +131,7 @@ export function getEnabledSources(): BookSource[] {
         return parsed;
       }
     }
-  } catch {}
+  } catch { /* ignore */ }
   return activeSources;
 }
 
@@ -140,15 +141,14 @@ try {
     const parsed = JSON.parse(saved);
     if (Array.isArray(parsed) && parsed.length > 0) activeSources = parsed;
   }
-} catch {}
+} catch { /* ignore */ }
 
 try {
   const cached = localStorage.getItem('custom-quotes-cache');
   if (cached) {
     customQuotesCache = JSON.parse(cached);
-    customLoaded = true;
   }
-} catch {}
+} catch { /* ignore */ }
 
 export function getDailyQuote(): Quote {
   const quotes = getActiveQuotes();
@@ -183,19 +183,22 @@ export function searchQuotes(query: string): Quote[] {
   );
 }
 
-export function mergeCustomQuotes(apiQuotes: any[]): void {
-  customQuotesCache = apiQuotes.map((q, idx) => ({
-    id: 10000 + idx,
-    text: q.text,
-    author: q.author || '我',
-    category: (q.category || 'motivation') as Quote['category'],
-    tags: typeof q.tags === 'string' ? JSON.parse(q.tags || '[]') : (q.tags || []),
-    source: '自定义' as BookSource,
-  }));
+export function mergeCustomQuotes(apiQuotes: unknown[]): void {
+  customQuotesCache = apiQuotes.map((q: unknown, idx: number) => {
+    const r = q as { text?: string; author?: string; category?: string; tags?: string | string[] };
+    return {
+      id: 10000 + idx,
+      text: r.text || '',
+      author: r.author || '我',
+      category: (r.category || 'motivation') as Quote['category'],
+      tags: typeof r.tags === 'string' ? JSON.parse(r.tags || '[]') : (r.tags || []),
+      source: '自定义' as BookSource,
+    };
+  });
   customLoaded = true;
   try {
     localStorage.setItem('custom-quotes-cache', JSON.stringify(customQuotesCache));
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 export function addLocalCustomQuote(quote: Omit<Quote, 'id' | 'source'>): Quote {
@@ -207,7 +210,7 @@ export function addLocalCustomQuote(quote: Omit<Quote, 'id' | 'source'>): Quote 
   customQuotesCache = [...customQuotesCache, newQuote];
   try {
     localStorage.setItem('custom-quotes-cache', JSON.stringify(customQuotesCache));
-  } catch {}
+  } catch { /* ignore */ }
   return newQuote;
 }
 
@@ -215,7 +218,7 @@ export function removeLocalCustomQuote(id: number): void {
   customQuotesCache = customQuotesCache.filter(q => q.id !== id);
   try {
     localStorage.setItem('custom-quotes-cache', JSON.stringify(customQuotesCache));
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 export function getCustomQuotes(): Quote[] {

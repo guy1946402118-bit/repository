@@ -1,6 +1,6 @@
-﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AIReview } from '../components/AIReview';
-import { checkInApi, type CheckIn } from '../lib/api';
+import { checkInApi } from '../lib/api';
 
 interface WeeklyReview {
   id: string;
@@ -18,15 +18,10 @@ export function ReviewPage() {
   const [currentReview, setCurrentReview] = useState<WeeklyReview | null>(null);
   const [selectedWeek, setSelectedWeek] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<'manual' | 'ai'>('ai');
-
-  useEffect(() => {
-    loadReviews();
-  }, []);
+  const [isLoading, setIsLoading] = useState(true);
 
   const loadReviews = async () => {
     try {
-      const stats = await checkInApi.getStats();
-      const weekly = await checkInApi.getWeekly();
       const recentCheckIns = await checkInApi.getAll({
         startTime: Date.now() - 4 * 7 * 24 * 60 * 60 * 1000,
         endTime: Date.now(),
@@ -39,7 +34,7 @@ export function ReviewPage() {
         weekEnd.setDate(weekEnd.getDate() + 6);
         weekEnd.setHours(23, 59, 59, 999);
 
-        const weekCheckIns = recentCheckIns.filter((ci: CheckIn) => {
+        const weekCheckIns = recentCheckIns.filter((ci) => {
           const ts = new Date(ci.timestamp).getTime();
           return ts >= new Date(weekStart).getTime() && ts <= weekEnd.getTime();
         });
@@ -91,11 +86,13 @@ export function ReviewPage() {
         };
         setReviews([fallback]);
         setCurrentReview(fallback);
+        setIsLoading(false);
         return;
       }
 
       setReviews(allReviews);
       setCurrentReview(allReviews[0]);
+      setIsLoading(false);
     } catch {
       const fallback: WeeklyReview = {
         id: 'fallback',
@@ -109,14 +106,21 @@ export function ReviewPage() {
       };
       setReviews([fallback]);
       setCurrentReview(fallback);
+      setIsLoading(false);
     }
   };
 
   function getWeekStart(weeksAgo: number): string {
     const date = new Date();
     date.setDate(date.getDate() - (weeksAgo * 7 + date.getDay()));
-    return date.toISOString().split('T')[0];
+    return date.toISOString().split('T')[0] ?? '';
   }
+
+  useEffect(() => {
+     
+    loadReviews();
+     
+  }, []);
 
   const getWeekLabel = (index: number): string => {
     if (index === 0) return '上周';
@@ -215,257 +219,279 @@ export function ReviewPage() {
         <AIReview />
       ) : (
       <>
-
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '8px' }}>
-        {reviews.map((review, i) => (
-          <button
-            key={review.id}
-            onClick={() => {
-              setSelectedWeek(i);
-              setCurrentReview(review);
-            }}
-            style={{
-              padding: '10px 20px',
+      {isLoading ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '20px 0' }}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} style={{
+              background: 'linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%)',
+              backgroundSize: '200% 100%',
               borderRadius: '12px',
-              border: selectedWeek === i ? '2px solid #00f0ff' : '2px solid rgba(255,255,255,0.1)',
-              background: selectedWeek === i ? 'rgba(0,240,255,0.15)' : 'rgba(255,255,255,0.05)',
-              color: selectedWeek === i ? '#00f0ff' : 'rgba(255,255,255,0.7)',
-              fontSize: '13px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <div style={{ fontWeight: '600' }}>{getWeekLabel(i)}</div>
-            <div style={{ fontSize: '11px', opacity: 0.7, marginTop: '2px' }}>
-              {formatWeekRange(review.weekStart)}
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {currentReview && (
+              height: i === 0 ? '120px' : '80px',
+              animation: 'shimmer 1.5s ease-in-out infinite',
+            }} />
+          ))}
+        </div>
+      ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '8px' }}>
+          {reviews.map((review, i) => (
+            <button
+              key={review.id}
+              onClick={() => {
+                setSelectedWeek(i);
+                setCurrentReview(review);
+              }}
+              style={{
+                padding: '10px 20px',
+                borderRadius: '12px',
+                border: selectedWeek === i ? '2px solid #00f0ff' : '2px solid rgba(255,255,255,0.1)',
+                background: selectedWeek === i ? 'rgba(0,240,255,0.15)' : 'rgba(255,255,255,0.05)',
+                color: selectedWeek === i ? '#00f0ff' : 'rgba(255,255,255,0.7)',
+                fontSize: '13px',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <div style={{ fontWeight: '600' }}>{getWeekLabel(i)}</div>
+              <div style={{ fontSize: '11px', opacity: 0.7, marginTop: '2px' }}>
+                {formatWeekRange(review.weekStart)}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {currentReview && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, rgba(0,240,255,0.15), rgba(0,255,136,0.1))',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  border: '1px solid rgba(0,240,255,0.2)',
+                  textAlign: 'center',
+                }}
+              >
+                <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '8px' }}>
+                  周得分
+                </div>
+                <div style={{ fontSize: '42px', fontWeight: 'bold', color: '#00f0ff', animation: 'subtlePulse 3s ease infinite' }}>
+                  {getWeekScore(currentReview)}
+                </div>
+                <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)' }}>
+                  / 100
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  border: '1px solid rgba(0,255,136,0.2)',
+                }}
+              >
+                <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '12px' }}>
+                  📈 数据概览
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#00ff88' }}>
+                      {currentReview.totalCheckIns}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>打卡次数</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#ffaa00' }}>
+                      {currentReview.totalPoints}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>获得积分</div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  border: '1px solid rgba(255,107,107,0.2)',
+                }}
+              >
+                <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '12px' }}>
+                  🏆 最强项
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '28px' }}>{getCategoryIcon(currentReview.topCategory)}</span>
+                  <div>
+                    <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff' }}>
+                      {getCategoryLabel(currentReview.topCategory)}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>
+                      本周冠军
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  border: '1px solid rgba(255,170,0,0.2)',
+                }}
+              >
+                <h3 style={{ fontSize: '14px', color: '#ffaa00', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  📝 需要改进
+                </h3>
+                <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
+                  {currentReview.improvement}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  border: '1px solid rgba(0,255,136,0.2)',
+                }}
+              >
+                <h3 style={{ fontSize: '14px', color: '#00ff88', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  ✨ 本周总结
+                </h3>
+                <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
+                  {currentReview.summary}
+                </p>
+              </div>
+            </div>
+
             <div
               style={{
-                background: 'linear-gradient(135deg, rgba(0,240,255,0.15), rgba(0,255,136,0.1))',
+                background: 'linear-gradient(135deg, rgba(0,240,255,0.1), rgba(170,0,255,0.1))',
                 borderRadius: '16px',
-                padding: '20px',
+                padding: '24px',
                 border: '1px solid rgba(0,240,255,0.2)',
-                textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '8px' }}>
-                周得分
-              </div>
-              <div style={{ fontSize: '42px', fontWeight: 'bold', color: '#00f0ff' }}>
-                {getWeekScore(currentReview)}
-              </div>
-              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)' }}>
-                / 100
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                borderRadius: '16px',
-                padding: '20px',
-                border: '1px solid rgba(0,255,136,0.2)',
-              }}
-            >
-              <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '12px' }}>
-                📈 数据概览
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#00ff88' }}>
-                    {currentReview.totalCheckIns}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>打卡次数</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#ffaa00' }}>
-                    {currentReview.totalPoints}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>获得积分</div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                borderRadius: '16px',
-                padding: '20px',
-                border: '1px solid rgba(255,107,107,0.2)',
-              }}
-            >
-              <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.5)', marginBottom: '12px' }}>
-                🏆 最强项
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '28px' }}>{getCategoryIcon(currentReview.topCategory)}</span>
-                <div>
-                  <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff' }}>
-                    {getCategoryLabel(currentReview.topCategory)}
-                  </div>
-                  <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)' }}>
-                    本周冠军
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                borderRadius: '16px',
-                padding: '20px',
-                border: '1px solid rgba(255,170,0,0.2)',
-              }}
-            >
-              <h3 style={{ fontSize: '14px', color: '#ffaa00', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                📝 需要改进
+              <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                💡 AI 洞察
               </h3>
-              <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
-                {currentReview.improvement}
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                borderRadius: '16px',
-                padding: '20px',
-                border: '1px solid rgba(0,255,136,0.2)',
-              }}
-            >
-              <h3 style={{ fontSize: '14px', color: '#00ff88', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                ✨ 本周总结
-              </h3>
-              <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>
-                {currentReview.summary}
-              </p>
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'linear-gradient(135deg, rgba(0,240,255,0.1), rgba(170,0,255,0.1))',
-              borderRadius: '16px',
-              padding: '24px',
-              border: '1px solid rgba(0,240,255,0.2)',
-            }}
-          >
-            <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              💡 AI 洞察
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {currentReview.insights.map((insight, i) => (
-                <div
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '12px',
-                    padding: '12px 16px',
-                    background: 'rgba(0,0,0,0.2)',
-                    borderRadius: '10px',
-                  }}
-                >
-                  <span style={{ fontSize: '16px', marginTop: '2px' }}>
-                    {insight.startsWith('📚') ? '📚' :
-                     insight.startsWith('💪') ? '💪' :
-                     insight.startsWith('💼') ? '💼' :
-                     insight.startsWith('❤️') ? '❤️' :
-                     insight.startsWith('🌅') ? '🌅' :
-                     insight.startsWith('🧘') ? '🧘' : '💡'}
-                  </span>
-                  <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>
-                    {insight.replace(/^.\s/, '')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            style={{
-              marginTop: '24px',
-              background: 'rgba(255,255,255,0.04)',
-              borderRadius: '16px',
-              padding: '24px',
-              border: '1px solid rgba(0,240,255,0.2)',
-            }}
-          >
-            <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '16px' }}>
-              📋 下周行动计划
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {[
-                { task: '每天早起后进行10分钟冥想', category: 'HEALTH' },
-                { task: '阅读专业书籍至少30页/天', category: 'STUDY' },
-                { task: '每天坚持30分钟有氧运动', category: 'FITNESS' },
-                { task: '完成周报并设定下周目标', category: 'WORK' },
-              ].map((item, i) => (
-                <label
-                  key={i}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '12px 16px',
-                    background: 'rgba(0,0,0,0.2)',
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {currentReview.insights.map((insight, i) => (
+                  <div
+                    key={i}
                     style={{
-                      width: '18px',
-                      height: '18px',
-                      accentColor: '#00f0ff',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '12px',
+                      padding: '12px 16px',
+                      background: 'rgba(0,0,0,0.2)',
+                      borderRadius: '10px',
                     }}
-                  />
-                  <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)' }}>
-                    {item.task}
-                  </span>
-                  <span style={{
-                    marginLeft: 'auto',
-                    fontSize: '12px',
-                    color: getCategoryIcon(item.category) === '❤️' ? '#ff6b6b' :
-                           getCategoryIcon(item.category) === '📚' ? '#4ecdc4' :
-                           getCategoryIcon(item.category) === '💪' ? '#96ceb4' : '#45b7d1',
-                  }}>
-                    {getCategoryIcon(item.category)} {getCategoryLabel(item.category)}
-                  </span>
-                </label>
-              ))}
+                  >
+                    <span style={{ fontSize: '16px', marginTop: '2px' }}>
+                      {insight.startsWith('📚') ? '📚' :
+                       insight.startsWith('💪') ? '💪' :
+                       insight.startsWith('💼') ? '💼' :
+                       insight.startsWith('❤️') ? '❤️' :
+                       insight.startsWith('🌅') ? '🌅' :
+                       insight.startsWith('🧘') ? '🧘' : '💡'}
+                    </span>
+                    <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>
+                      {insight.replace(/^.\s/, '')}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            <div
+              style={{
+                marginTop: '24px',
+                background: 'rgba(255,255,255,0.04)',
+                borderRadius: '16px',
+                padding: '24px',
+                border: '1px solid rgba(0,240,255,0.2)',
+              }}
+            >
+              <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '16px' }}>
+                📋 下周行动计划
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {[
+                  { task: '每天早起后进行10分钟冥想', category: 'HEALTH' },
+                  { task: '阅读专业书籍至少30页/天', category: 'STUDY' },
+                  { task: '每天坚持30分钟有氧运动', category: 'FITNESS' },
+                  { task: '完成周报并设定下周目标', category: 'WORK' },
+                ].map((item, i) => (
+                  <label
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '12px 16px',
+                      background: 'rgba(0,0,0,0.2)',
+                      borderRadius: '10px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      style={{
+                        width: '18px',
+                        height: '18px',
+                        accentColor: '#00f0ff',
+                        appearance: 'none',
+                        WebkitAppearance: 'none',
+                        borderRadius: '4px',
+                        border: '2px solid rgba(0,240,255,0.4)',
+                        backgroundColor: 'rgba(0,0,0,0.3)',
+                        position: 'relative',
+                        cursor: 'pointer',
+                      }}
+                    />
+                    <span style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)' }}>
+                      {item.task}
+                    </span>
+                    <span style={{
+                      marginLeft: 'auto',
+                      fontSize: '12px',
+                      color: getCategoryIcon(item.category) === '❤️' ? '#ff6b6b' :
+                             getCategoryIcon(item.category) === '📚' ? '#4ecdc4' :
+                             getCategoryIcon(item.category) === '💪' ? '#96ceb4' : '#45b7d1',
+                    }}>
+                      {getCategoryIcon(item.category)} {getCategoryLabel(item.category)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        <div
+          style={{
+            marginTop: '32px',
+            textAlign: 'center',
+            padding: '32px',
+            background: 'rgba(255,255,255,0.02)',
+            borderRadius: '16px',
+            border: '1px dashed rgba(255,255,255,0.1)',
+          }}
+        >
+          <div style={{ fontSize: '48px', marginBottom: '16px' }}>🌱</div>
+          <div style={{ fontSize: '16px', color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>
+            坚持复盘，让成长有迹可循<br />
+            每一次反思都是进步的开始
           </div>
+        </div>
         </>
       )}
-
-      <div
-        style={{
-          marginTop: '32px',
-          textAlign: 'center',
-          padding: '32px',
-          background: 'rgba(255,255,255,0.02)',
-          borderRadius: '16px',
-          border: '1px dashed rgba(255,255,255,0.1)',
-        }}
-      >
-        <div style={{ fontSize: '48px', marginBottom: '16px' }}>🌱</div>
-        <div style={{ fontSize: '16px', color: 'rgba(255,255,255,0.5)', lineHeight: 1.6 }}>
-          坚持复盘，让成长有迹可循<br />
-          每一次反思都是进步的开始
-        </div>
-      </div>
       </>
       )}
     </div>

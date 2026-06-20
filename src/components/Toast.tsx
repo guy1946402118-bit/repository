@@ -17,6 +17,7 @@ function notify() {
   listeners.forEach(fn => fn([...toasts]));
 }
 
+ 
 export function showToast(item: Omit<ToastItem, 'id'>) {
   const id = `toast-${++toastId}`;
   toasts = [...toasts, { ...item, id }];
@@ -28,11 +29,13 @@ export function showToast(item: Omit<ToastItem, 'id'>) {
   return id;
 }
 
+ 
 export function dismissToast(id: string) {
   toasts = toasts.filter(t => t.id !== id);
   notify();
 }
 
+ 
 export function useToasts() {
   const [items, setItems] = useState<ToastItem[]>(toasts);
 

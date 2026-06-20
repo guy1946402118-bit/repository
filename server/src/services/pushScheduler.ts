@@ -4,7 +4,7 @@ import crypto from 'crypto';
 
 const prisma = new PrismaClient();
 
-function log(level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG', module: string, message: string, data?: any) {
+function log(level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG', module: string, message: string, data?: unknown) {
   const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
   const levelColors = { INFO: '\x1b[32m', WARN: '\x1b[33m', ERROR: '\x1b[31m', DEBUG: '\x1b[36m' };
   const reset = '\x1b[0m';
@@ -23,6 +23,7 @@ interface AlertConfig {
   adminPhone?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DEFAULT_ALERT_CONFIG: AlertConfig = {
   enabled: true,
   failureThreshold: 3,
@@ -266,13 +267,13 @@ export async function sendEmailNotification(
 
     log('INFO', 'Email', `邮件发送成功`, { to: config.toEmail });
     return { success: true, message: '邮件发送成功' };
-  } catch (error: any) {
+  } catch (error) {
     log('ERROR', 'Email', `邮件发送失败`, { 
-      error: error.message, 
-      code: error.code,
+      error: (error instanceof Error ? error.message : String(error)), 
+      code: (error as { code?: string }).code,
       command: error.command 
     });
-    return { success: false, message: `邮件发送失败: ${error.message}` };
+    return { success: false, message: `邮件发送失败: ${(error instanceof Error ? error.message : String(error))}` };
   }
 }
 
@@ -300,7 +301,7 @@ export async function sendWechatNotification(
 
     log('DEBUG', 'WeChat', `收到响应`, { status: response.status });
 
-    const result = await response.json() as any;
+    const result = await response.json() as { errcode?: number; Code?: string; errmsg?: string };
     
     if (result.errcode === 0) {
       log('INFO', 'WeChat', `微信消息发送成功`);
@@ -309,9 +310,9 @@ export async function sendWechatNotification(
     
     log('ERROR', 'WeChat', `微信消息发送失败`, { errcode: result.errcode, errmsg: result.errmsg });
     return { success: false, message: `微信消息发送失败: ${result.errmsg}` };
-  } catch (error: any) {
-    log('ERROR', 'WeChat', `微信消息发送异常`, { error: error.message });
-    return { success: false, message: `微信消息发送失败: ${error.message}` };
+  } catch (error) {
+    log('ERROR', 'WeChat', `微信消息发送异常`, { error: (error instanceof Error ? error.message : String(error)) });
+    return { success: false, message: `微信消息发送失败: ${(error instanceof Error ? error.message : String(error))}` };
   }
 }
 
@@ -377,7 +378,7 @@ export async function sendSmsNotification(
 
     log('DEBUG', 'SMS', `收到响应`, { status: response.status });
 
-    const result = await response.json() as any;
+    const result = await response.json() as { errcode?: number; Code?: string; errmsg?: string };
     
     if (result.Code === 'OK') {
       log('INFO', 'SMS', `短信发送成功`, { bizId: result.BizId });
@@ -386,9 +387,9 @@ export async function sendSmsNotification(
     
     log('ERROR', 'SMS', `短信发送失败`, { code: result.Code, message: result.Message });
     return { success: false, message: `短信发送失败: ${result.Message}` };
-  } catch (error: any) {
-    log('ERROR', 'SMS', `短信发送异常`, { error: error.message });
-    return { success: false, message: `短信发送失败: ${error.message}` };
+  } catch (error) {
+    log('ERROR', 'SMS', `短信发送异常`, { error: (error instanceof Error ? error.message : String(error)) });
+    return { success: false, message: `短信发送失败: ${(error instanceof Error ? error.message : String(error))}` };
   }
 }
 
@@ -429,8 +430,8 @@ async function sendAdminAlert(config: AlertConfig, failures: FailureRecord[]): P
       });
 
       log('INFO', 'Alert', `管理员邮件告警已发送`, { to: config.adminEmail });
-    } catch (error: any) {
-      log('ERROR', 'Alert', `管理员邮件告警发送失败`, { error: error.message });
+    } catch (error) {
+      log('ERROR', 'Alert', `管理员邮件告警发送失败`, { error: (error instanceof Error ? error.message : String(error)) });
     }
   }
 
@@ -446,8 +447,8 @@ async function sendAdminAlert(config: AlertConfig, failures: FailureRecord[]): P
       });
 
       log('INFO', 'Alert', `管理员微信告警已发送`);
-    } catch (error: any) {
-      log('ERROR', 'Alert', `管理员微信告警发送失败`, { error: error.message });
+    } catch (error) {
+      log('ERROR', 'Alert', `管理员微信告警发送失败`, { error: (error instanceof Error ? error.message : String(error)) });
     }
   }
 
@@ -667,11 +668,11 @@ export async function runDailyPushScheduler() {
             },
           });
 
-        } catch (userError: any) {
+        } catch (userError) {
           failCount++;
-          recordFailure(user.id, 'unknown', userError.message);
+          recordFailure(user.id, 'unknown', (userError instanceof Error ? userError.message : String(userError)));
           log('ERROR', 'Scheduler', `处理用户 ${user.id} 时发生异常`, { 
-            error: userError.message,
+            error: (userError instanceof Error ? userError.message : String(userError)),
             stack: userError.stack 
           });
         }
@@ -691,9 +692,9 @@ export async function runDailyPushScheduler() {
         }
       }
 
-    } catch (dbError: any) {
+    } catch (dbError) {
       log('ERROR', 'Scheduler', '数据库查询失败', { 
-        error: dbError.message,
+        error: (dbError instanceof Error ? dbError.message : String(dbError)),
         stack: dbError.stack 
       });
     }
@@ -707,6 +708,6 @@ export async function runDailyPushScheduler() {
 export function startScheduler() {
   log('INFO', 'Scheduler', '🚀 启动推送调度器...');
   runDailyPushScheduler().catch((error) => {
-    log('ERROR', 'Scheduler', '调度器启动失败', { error: error.message, stack: error.stack });
+    log('ERROR', 'Scheduler', '调度器启动失败', { error: (error instanceof Error ? error.message : String(error)), stack: error.stack });
   });
 }

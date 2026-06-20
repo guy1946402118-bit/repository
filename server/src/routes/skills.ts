@@ -4,13 +4,13 @@ import { authenticate, AuthRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
 const router = Router();
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
   const { type, category, tag, search, sort = 'latest', page = 1, limit = 20 } = req.query;
 
-  const where: any = { userId: req.userId };
+  const where: unknown = { userId: req.userId };
   if (type) where.type = type as string;
   if (category && category !== 'all') where.category = category as string;
   if (tag) where.tags = { contains: tag as string };
@@ -21,7 +21,7 @@ router.get('/', authenticate, asyncHandler(async (req: AuthRequest, res) => {
     ];
   }
 
-  let orderBy: any = { updatedAt: 'desc' };
+  let orderBy: unknown = { updatedAt: 'desc' };
   if (sort === 'effective') orderBy = { effectiveness: 'desc' };
   if (sort === 'used') orderBy = { usageCount: 'desc' };
 

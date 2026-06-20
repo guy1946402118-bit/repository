@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { checkInApi, userApi } from '../lib/api';
 
@@ -31,7 +31,7 @@ export function SmartSuggestions() {
 
       try {
         const goals = await userApi.getActiveGoals();
-        const nearGoal = goals.find((g: any) => g.targetValue - g.currentValue <= 3 && g.targetValue > 0);
+        const nearGoal = goals.find((g: unknown) => g.targetValue - g.currentValue <= 3 && g.targetValue > 0);
         if (nearGoal) {
           items.push({
             type: 'goal', icon: '🎯', color: '#00f0ff',
@@ -39,7 +39,7 @@ export function SmartSuggestions() {
             action: { label: '查看目标', path: '/goals' },
           });
         }
-        const stalled = goals.find((g: any) => {
+        const stalled = goals.find((g: unknown) => {
           const days = g.startDate ? Math.floor((Date.now() - new Date(g.startDate).getTime()) / 86400000) : 0;
           return days > 14 && g.currentValue < g.targetValue * 0.3;
         });

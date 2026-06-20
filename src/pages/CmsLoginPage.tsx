@@ -20,7 +20,7 @@ export function CmsLoginPage() {
     try {
       await adminLogin(username.trim(), password);
       navigate('/cms');
-    } catch (e: any) {
+    } catch {
       setError(e.message || '登录失败');
     } finally {
       setLoading(false);

@@ -24,7 +24,7 @@ export function HeatmapPage() {
         startDate.setDate(startDate.getDate() - daysToShow + 1);
 
         const dateMap: Record<string, { count: number; categories: string[] }> = {};
-        typed.forEach((c: any) => {
+        typed.forEach((c: unknown) => {
           const d = c.timestamp ? new Date(c.timestamp).toISOString().split('T')[0] : c.date;
           if (!d || new Date(d) < startDate) return;
           if (!dateMap[d]) dateMap[d] = { count: 0, categories: [] };
@@ -85,19 +85,27 @@ export function HeatmapPage() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
-        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(0,240,255,0.2)' }}>
+        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(0,240,255,0.2)', transition: 'all 0.25s ease', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-3px)'; el.style.boxShadow = '0 8px 24px rgba(0,240,255,0.15)'; }}
+          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}>
           <div style={{ fontSize: '28px', fontWeight: 'bold', color: '#00f0ff' }}>{heatmapData.reduce((s, d) => s + d.count, 0)}</div>
           <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>总打卡次数</div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(0,255,136,0.2)' }}>
+        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(0,255,136,0.2)', transition: 'all 0.25s ease', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-3px)'; el.style.boxShadow = '0 8px 24px rgba(0,255,136,0.15)'; }}
+          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}>
           <div style={{ fontSize: '28px', fontWeight: 'bold', color: '#00ff88' }}>{heatmapData.filter(d => d.count > 0).length}</div>
           <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>活跃天数</div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(255,170,0,0.2)' }}>
+        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(255,170,0,0.2)', transition: 'all 0.25s ease', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-3px)'; el.style.boxShadow = '0 8px 24px rgba(255,170,0,0.15)'; }}
+          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}>
           <div style={{ fontSize: '28px', fontWeight: 'bold', color: '#ffaa00' }}>{heatmapData.length}</div>
           <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>统计天数</div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(255,107,107,0.2)' }}>
+        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '16px', padding: '16px', textAlign: 'center', border: '1px solid rgba(255,107,107,0.2)', transition: 'all 0.25s ease', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
+          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-3px)'; el.style.boxShadow = '0 8px 24px rgba(255,107,107,0.15)'; }}
+          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}>
           <div style={{ fontSize: '28px', fontWeight: 'bold', color: '#ff6b6b' }}>{(heatmapData.reduce((s, d) => s + d.count, 0) / (heatmapData.length || 1)).toFixed(1)}</div>
           <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>日均打卡</div>
         </div>
@@ -219,7 +227,15 @@ export function HeatmapPage() {
             const total = heatmapData.reduce((s, d) => s + d.count, 0);
             const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
             return (
-              <div key={cat.key} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '12px', padding: '16px', border: `1px solid ${cat.color}30` }}>
+              <div key={cat.key} style={{
+                background: 'rgba(255,255,255,0.04)',
+                borderRadius: '12px', padding: '16px',
+                border: `1px solid ${cat.color}30`,
+                transition: 'all 0.25s ease',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+              }}
+                onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.transform = 'translateY(-3px)'; el.style.boxShadow = `0 8px 20px ${cat.color}20`; }}
+                onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.transform = ''; el.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                   <span style={{ fontSize: '20px' }}>{cat.icon}</span>
                   <span style={{ fontSize: '14px', color: '#fff' }}>{cat.label}</span>

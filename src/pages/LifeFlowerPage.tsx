@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { checkInApi, type CheckIn } from '../lib/api';
+import { checkInApi } from '../lib/api';
 
 interface LifeDimension {
   key: string;
@@ -46,7 +46,7 @@ export function LifeFlowerPage() {
         try {
           const parsed = JSON.parse(saved);
           Object.assign(savedManual, parsed);
-        } catch {}
+        } catch { /* ignore */ }
       }
       manualOverridesRef.current = savedManual;
 

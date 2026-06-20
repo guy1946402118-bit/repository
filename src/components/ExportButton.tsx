@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { showToast } from './Toast';
+import type { CheckIn, Goal, Note, User } from '../lib/api';
 
 interface ExportButtonProps {
   data: {
-    checkIns?: any[];
-    goals?: any[];
-    notes?: any[];
-    user?: any;
+    checkIns?: CheckIn[];
+    goals?: Goal[];
+    notes?: Note[];
+    user?: User;
   };
   filename?: string;
 }
-
-type ExportFormat = 'json' | 'csv';
 
 export function ExportButton({ data, filename = 'growth-data' }: ExportButtonProps) {
   const [showMenu, setShowMenu] = useState(false);
@@ -29,7 +28,7 @@ export function ExportButton({ data, filename = 'growth-data' }: ExportButtonPro
       } : null,
       checkIns: data.checkIns || [],
       goals: data.goals || [],
-      notes: data.notes?.map((n: any) => ({
+      notes: data.notes?.map((n) => ({
         id: n.id,
         title: n.title,
         content: n.content,
@@ -52,8 +51,8 @@ export function ExportButton({ data, filename = 'growth-data' }: ExportButtonPro
     if (data.checkIns && data.checkIns.length > 0) {
       csvParts.push('【打卡记录】');
       csvParts.push('日期,分类,积分,备注');
-      data.checkIns.forEach((c: any) => {
-        csvParts.push(`${c.date || c.createdAt},${c.category},${c.points},${c.note || ''}`);
+      data.checkIns.forEach((c) => {
+        csvParts.push(`${c.date || (c.createdAt ?? '')},${c.category},${c.points},${c.note ?? ''}`);
       });
       csvParts.push('');
     }
@@ -61,8 +60,8 @@ export function ExportButton({ data, filename = 'growth-data' }: ExportButtonPro
     if (data.goals && data.goals.length > 0) {
       csvParts.push('【目标记录】');
       csvParts.push('标题,进度,状态,创建时间');
-      data.goals.forEach((g: any) => {
-        csvParts.push(`${g.title},${g.progress || 0}%,${g.isCompleted ? '已完成' : '进行中'},${g.createdAt}`);
+      data.goals.forEach((g) => {
+        csvParts.push(`${g.title},${g.progress || 0}%,${g.isCompleted ? '已完成' : '进行中'},${g.createdAt ?? ''}`);
       });
       csvParts.push('');
     }
@@ -70,8 +69,8 @@ export function ExportButton({ data, filename = 'growth-data' }: ExportButtonPro
     if (data.notes && data.notes.length > 0) {
       csvParts.push('【笔记记录】');
       csvParts.push('标题,标签,创建时间');
-      data.notes.forEach((n: any) => {
-        csvParts.push(`"${n.title}","${n.tags?.join(',') || ''}",${n.createdAt}`);
+      data.notes.forEach((n) => {
+        csvParts.push(`"${n.title}","${n.tags ?? ''}",${n.createdAt}`);
       });
     }
 
@@ -101,7 +100,7 @@ export function ExportButton({ data, filename = 'growth-data' }: ExportButtonPro
         message: `文件 ${name} 已下载`,
         duration: 3000,
       });
-    } catch (error) {
+    } catch {
       showToast({
         type: 'error',
         title: '导出失败',

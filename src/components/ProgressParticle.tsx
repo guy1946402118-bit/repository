@@ -45,10 +45,11 @@ export function ProgressParticle({ trigger, x, y, color = '#39ff14', count = 12,
       });
     }
     setParticles(newParticles);
-  }, [trigger, x, y, color, count]);
+  }, [trigger, x, y, color, count, chars]);
 
   useEffect(() => {
     if (trigger > 0) spawn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trigger]);
 
   useEffect(() => {

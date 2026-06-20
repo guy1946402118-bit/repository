@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 const matrixChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()_+-=[]{}|;:,.<>?';
 
-export function MatrixRain({ intensity = 0.5, color = 'var(--matrix-green)' }: {
+export function MatrixRain({ intensity = 0.5, color: _color = 'var(--matrix-green)' }: {
   intensity?: number;
   color?: string;
 }) {

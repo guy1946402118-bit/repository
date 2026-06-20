@@ -35,6 +35,13 @@ server/.env
 *.sln
 *.sw?
 
+# Trae IDE settings and skills
+.trae/
+
+# Temp directories and screenshots
+tmp_check/
+tmp_*.png
+
 # NPM Cache
 .npm-cache
 

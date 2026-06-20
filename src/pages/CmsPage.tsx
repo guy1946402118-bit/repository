@@ -13,8 +13,6 @@ export function CmsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => { loadData(); }, []);
-
   const loadData = async () => {
     setLoading(true);
     setError('');
@@ -25,39 +23,79 @@ export function CmsPage() {
       ]);
       setUsers(Array.isArray(u) ? u : []);
       setPosts(Array.isArray(p) ? p : (p?.posts || []));
-    } catch (e: any) {
-      setError(e.message || '加载失败，请确认服务器运行中且拥有管理员权限');
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '加载失败，请确认服务器运行中且拥有管理员权限';
+      setError(msg);
     }
     setLoading(false);
   };
 
   const createUser = async (name: string) => {
     if (!name.trim()) return;
-    try { await api.post('/cms/users', { name: name.trim() }); loadData(); } catch (e: any) { alert(e.message || '创建失败'); }
+    try {
+      await api.post('/cms/users', { name: name.trim() });
+      loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '创建失败';
+      alert(msg);
+    }
   };
 
   const deleteUser = async (id: string) => {
     if (!confirm('确定删除该用户？此操作不可撤销')) return;
-    try { await api.delete(`/cms/users/${id}`); loadData(); } catch (e: any) { alert(e.message || '删除失败'); }
+    try {
+      await api.delete(`/cms/users/${id}`);
+      loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '删除失败';
+      alert(msg);
+    }
   };
 
   const updatePoints = async (userId: string, points: number) => {
-    try { await api.put(`/cms/users/${userId}`, { points }); loadData(); } catch (e) { console.error(e); }
+    try {
+      await api.put(`/cms/users/${userId}`, { points });
+      loadData();
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const toggleRole = async (userId: string, currentRole: string) => {
     const newRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN';
-    try { await api.put(`/cms/users/${userId}`, { role: newRole }); loadData(); } catch (e: any) { alert(e.message || '操作失败'); }
+    try {
+      await api.put(`/cms/users/${userId}`, { role: newRole });
+      loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '操作失败';
+      alert(msg);
+    }
   };
 
   const deletePost = async (id: string) => {
     if (!confirm('确定删除该文章？')) return;
-    try { await api.delete(`/cms/posts/${id}`); loadData(); } catch (e: any) { alert(e.message || '删除失败'); }
+    try {
+      await api.delete(`/cms/posts/${id}`);
+      loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '删除失败';
+      alert(msg);
+    }
   };
 
   const togglePublish = async (post: BlogPost) => {
-    try { await api.put(`/cms/posts/${post.id}`, { isPublished: !post.isPublished }); loadData(); } catch (e) { console.error(e); }
+    try {
+      await api.put(`/cms/posts/${post.id}`, { isPublished: !post.isPublished });
+      loadData();
+    } catch (e) {
+      console.error(e);
+    }
   };
+
+  useEffect(() => {
+     
+    loadData();
+  }, []);
 
   if (!isAdmin) {
     return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)' }}>
@@ -80,7 +118,7 @@ export function CmsPage() {
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
         {['users', 'blog'].map(t => (
-          <button key={t} onClick={() => setTab(t as any)}
+          <button key={t} onClick={() => setTab(t as 'users' | 'blog')}
             style={{ padding: '10px 20px', borderRadius: '20px', border: 'none', background: tab === t ? '#00f0ff' : 'rgba(255,255,255,0.06)', color: tab === t ? '#000' : 'rgba(255,255,255,0.5)', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}>
             {t === 'users' ? '👥 用户管理' : '📄 博客管理'}
           </button>
@@ -99,7 +137,7 @@ export function CmsPage() {
         tab === 'users' ? (
           <div className="glass-card" style={{ padding: '20px' }}>
             <div style={{ marginBottom: '16px' }}>
-              <input placeholder="输入用户名回车创建" onKeyDown={(e: any) => { if (e.key === 'Enter') { createUser(e.target.value); e.target.value = ''; } }}
+              <input placeholder="输入用户名回车创建" onKeyDown={(e) => { if (e.key === 'Enter') { createUser(e.target.value); e.target.value = ''; } }}
                 style={{ width: '100%', padding: '11px 14px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.3)', color: '#fff', fontSize: '13px', boxSizing: 'border-box' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 2fr', gap: '10px', padding: '10px 12px', background: 'rgba(0,240,255,0.04)', borderRadius: '8px', fontSize: '11px', color: 'rgba(255,255,255,0.35)', fontWeight: '600', marginBottom: '8px' }}>

@@ -1,10 +1,10 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/userStore';
 import { QuadrantMatrix } from '../components/QuadrantMatrix';
 import { GoalBreakdown } from '../components/GoalBreakdown';
 import { GoalCard } from '../components/GoalCard';
-import { goalApi } from '../lib/api';
+import { goalApi, type Goal as ApiGoal } from '../lib/api';
 import { showToast } from '../components/Toast';
 
 interface Goal {
@@ -20,6 +20,8 @@ interface Goal {
   priority: string;
   createdAt?: string;
   updatedAt?: string;
+  unit?: string;
+  points?: number;
 
   smart?: {
     specific: string;
@@ -39,12 +41,6 @@ const CATEGORY_CONFIG: Record<string, { icon: string; color: string; label: stri
   OTHER: { icon: '📌', color: '#a0a0a0', label: '其他' },
 };
 
-const PRIORITY_CONFIG: Record<string, { color: string; label: string }> = {
-  HIGH: { color: '#ff6b6b', label: '高' },
-  MEDIUM: { color: '#ffaa00', label: '中' },
-  LOW: { color: '#00ff88', label: '低' },
-};
-
 const FILTER_LABELS: Record<string, string> = {
   ALL: '全部',
   IN_PROGRESS: '进行中',
@@ -56,51 +52,49 @@ const FILTER_LABELS: Record<string, string> = {
   HABIT: '🎯 习惯',
 };
 
+const INITIAL_NEW_GOAL = () => ({
+  title: '',
+  description: '',
+  category: 'HABIT',
+  targetValue: 30,
+  priority: 'MEDIUM',
+  smart: {
+    specific: '',
+    measurable: { unit: '次', target: 30 },
+    achievable: 'medium' as 'easy' | 'medium' | 'hard' | 'extreme',
+    relevant: [] as string[],
+    timeBound: {
+      deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] ?? '',
+      milestones: [] as string[],
+    },
+  },
+});
+
 export function GoalsPage() {
-  const { currentUser } = useUserStore();
+  useUserStore();
   const navigate = useNavigate();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState<string>('ALL');
   const [activeTab, setActiveTab] = useState<'goals' | 'quadrant'>('goals');
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
-  const [newGoal, setNewGoal] = useState({
-    title: '',
-    description: '',
-    category: 'HABIT',
-    targetValue: 30,
-    priority: 'MEDIUM',
-    smart: {
-      specific: '',
-      measurable: { unit: '次', target: 30 },
-      achievable: 'medium' as const,
-      relevant: [] as string[],
-      timeBound: {
-        deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        milestones: [],
-      },
-    },
-  });
-
-  useEffect(() => {
-    loadGoals();
-  }, []);
+  const [newGoal, setNewGoal] = useState(INITIAL_NEW_GOAL);
 
   const loadGoals = async () => {
     try {
       const serverGoals = await goalApi.getAll();
       if (serverGoals && serverGoals.length > 0) {
-        setGoals(serverGoals.map((g: any) => ({
+        setGoals(serverGoals.map((g: ApiGoal) => ({
           id: g.id,
           title: g.title,
           description: g.description,
           category: g.category,
           targetValue: g.targetValue,
-          currentValue: g.currentValue,
-          startDate: g.startDate,
+          currentValue: g.currentValue ?? 0,
+          startDate: g.startDate ?? new Date().toISOString(),
           endDate: g.endDate,
-          status: g.status,
-          priority: g.priority,
+          status: g.status ?? 'IN_PROGRESS',
+          priority: g.priority ?? 'MEDIUM',
           createdAt: g.createdAt,
           updatedAt: g.updatedAt,
           smart: undefined,
@@ -113,7 +107,10 @@ export function GoalsPage() {
     setGoals([]);
   };
 
-  const getProgress = (goal: Goal) => Math.min((goal.currentValue / goal.targetValue) * 100, 100);
+  useEffect(() => {
+     
+    loadGoals();
+  }, []);
 
   const filteredGoals = goals.filter(g => {
     if (filter === 'ALL') return true;
@@ -153,23 +150,7 @@ export function GoalsPage() {
       showToast({ type: 'warning', title: '创建失败', message: '请检查网络连接后重试', duration: 3000 });
     }
     setShowModal(false);
-    setNewGoal({
-      title: '',
-      description: '',
-      category: 'HABIT',
-      targetValue: 30,
-      priority: 'MEDIUM',
-      smart: {
-        specific: '',
-        measurable: { unit: '次', target: 30 },
-        achievable: 'medium' as const,
-        relevant: [] as string[],
-        timeBound: {
-          deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          milestones: [],
-        },
-      },
-    });
+    setNewGoal(INITIAL_NEW_GOAL());
   };
 
   const updateProgress = async (goalId: string, newValue: number) => {
@@ -623,7 +604,7 @@ export function GoalsPage() {
                     value={newGoal.smart.achievable}
                     onChange={(e) => setNewGoal({
                       ...newGoal,
-                      smart: { ...newGoal.smart, achievable: e.target.value as any }
+                      smart: { ...newGoal.smart, achievable: e.target.value as 'easy' | 'medium' | 'hard' | 'extreme' }
                     })}
                     style={{
                       width: '100%',

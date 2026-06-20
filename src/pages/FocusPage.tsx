@@ -9,19 +9,32 @@ import { useUserStore } from '../stores/userStore';
 
 type TabType = 'focus' | 'insights' | 'report' | 'leaderboard';
 
+interface CheckInItem {
+  id?: string | number;
+  date?: string;
+  createdAt?: string;
+  points?: number;
+  category?: string;
+  [key: string]: unknown;
+}
+interface GoalItem {
+  id?: string | number;
+  [key: string]: unknown;
+}
+interface NoteItem {
+  id?: string | number;
+  [key: string]: unknown;
+}
+
 export function FocusPage() {
   const { currentUser } = useUserStore();
   const [activeTab, setActiveTab] = useState<TabType>('focus');
   const [heatmapData, setHeatmapData] = useState<Record<string, number>>({});
-  const [checkIns, setCheckIns] = useState<any[]>([]);
-  const [goals, setGoals] = useState<any[]>([]);
-  const [notes, setNotes] = useState<any[]>([]);
+  const [checkIns, setCheckIns] = useState<CheckInItem[]>([]);
+  const [goals, setGoals] = useState<GoalItem[]>([]);
+  const [notes, setNotes] = useState<NoteItem[]>([]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  async function fetchData() {
     try {
       const [checkInsRes, goalsRes, notesRes] = await Promise.all([
         fetch('/api/checkins').then(r => r.json()).catch(() => ({ checkIns: [] })),
@@ -33,12 +46,12 @@ export function FocusPage() {
       const goalsData = goalsRes.goals || goalsRes || [];
       const notesData = notesRes.notes || notesRes || [];
 
-      setCheckIns(Array.isArray(checkInsData) ? checkInsData : []);
-      setGoals(Array.isArray(goalsData) ? goalsData : []);
-      setNotes(Array.isArray(notesData) ? notesData : []);
+      setCheckIns(Array.isArray(checkInsData) ? checkInsData as CheckInItem[] : []);
+      setGoals(Array.isArray(goalsData) ? goalsData as GoalItem[] : []);
+      setNotes(Array.isArray(notesData) ? notesData as NoteItem[] : []);
 
       const heatmap: Record<string, number> = {};
-      checkInsData.forEach((c: any) => {
+      (checkInsData as CheckInItem[]).forEach((c) => {
         const date = (c.date || c.createdAt)?.split('T')[0];
         if (date) {
           heatmap[date] = (heatmap[date] || 0) + 1;
@@ -48,7 +61,13 @@ export function FocusPage() {
     } catch (error) {
       console.error('Failed to fetch data:', error);
     }
-  };
+  }
+
+  useEffect(() => {
+     
+    void fetchData();
+     
+  }, []);
 
   const handlePomodoroComplete = (duration: number, mode: string) => {
     if (mode === 'work') {
@@ -120,9 +139,9 @@ export function FocusPage() {
             style={{
               padding: '10px 16px',
               borderRadius: '8px',
-              border: activeTab === tab.key ? '1px solid #00ff88' : '1px solid transparent',
-              background: activeTab === tab.key ? 'rgba(0,255,136,0.1)' : 'transparent',
-              color: activeTab === tab.key ? '#00ff88' : 'rgba(255,255,255,0.6)',
+              border: activeTab === tab.key ? '1px solid var(--matrix-green-bright)' : '1px solid transparent',
+              background: activeTab === tab.key ? 'var(--matrix-green-dim)' : 'transparent',
+              color: activeTab === tab.key ? 'var(--matrix-green-bright)' : 'rgba(255,255,255,0.6)',
               fontSize: '13px',
               fontWeight: '600',
               cursor: 'pointer',
@@ -132,6 +151,7 @@ export function FocusPage() {
               gap: '6px',
               whiteSpace: 'nowrap',
               flexShrink: 0,
+              transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
             }}
           >
             {tab.icon} {tab.label}
@@ -143,6 +163,7 @@ export function FocusPage() {
         background: 'rgba(255,255,255,0.02)',
         borderRadius: '16px',
         padding: '24px 16px',
+        minHeight: '400px',
       }}>
         {activeTab === 'focus' && (
           <div style={{ maxWidth: '400px', margin: '0 auto' }}>

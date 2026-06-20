@@ -4,7 +4,7 @@ import { authenticate, AuthRequest } from '../middleware/auth.js';
 
 const router = Router();
 
-const getPrisma = (req: AuthRequest) => (req as any).prisma as PrismaClient;
+const getPrisma = (req: AuthRequest) => (req as AuthRequest & { prisma: PrismaClient }).prisma;
 
 interface OnlineUser {
   userId: string;
@@ -117,7 +117,7 @@ router.get('/me', authenticate, async (req: AuthRequest, res) => {
       });
     }
     res.json({ id: user.id, name: user.name, avatar: user.avatar, points: user.points });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   }
 });
@@ -126,7 +126,7 @@ router.put('/me', authenticate, async (req: AuthRequest, res) => {
   const prisma = getPrisma(req);
   const { name, avatar, password } = req.body;
   try {
-    const data: any = {};
+    const data: Record<string, unknown> = {};
     if (name !== undefined) data.name = name;
     if (avatar !== undefined) data.avatar = avatar;
     if (password !== undefined) data.password = password;
@@ -136,7 +136,7 @@ router.put('/me', authenticate, async (req: AuthRequest, res) => {
       data,
     });
     res.json({ id: user.id, name: user.name, avatar: user.avatar });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   }
 });
@@ -146,7 +146,7 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
   try {
     await prisma.user.delete({ where: { id: String(req.params.id) } });
     res.json({ success: true });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   }
 });
@@ -163,7 +163,7 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
       },
     });
     res.json({ id: user.id, name: user.name, points: user.points, role: user.role });
-  } catch (e) {
+  } catch {
     res.status(500).json({ error: 'Failed' });
   }
 });

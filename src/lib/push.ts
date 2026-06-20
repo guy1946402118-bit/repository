@@ -144,7 +144,7 @@ export async function sendToWechat(webhook: string, summary: DailySummary): Prom
     return response.ok 
       ? { success: true, message: '微信消息已发送' }
       : { success: false, message: '微信发送失败' };
-  } catch (error) {
+  } catch {
     console.error('Failed to send to WeChat:', error);
     return { success: false, message: '网络错误' };
   }
@@ -175,7 +175,7 @@ export async function sendEmail(config: PushConfig['emailConfig'], summary: Dail
     
     const result = await response.json();
     return result;
-  } catch (error) {
+  } catch {
     return { 
       success: false, 
       message: '邮件发送失败，请检查网络连接' 
@@ -209,7 +209,7 @@ export async function sendSms(config: PushConfig['smsConfig'], summary: DailySum
     
     const result = await response.json();
     return result;
-  } catch (error) {
+  } catch {
     return { 
       success: false, 
       message: '短信发送失败，请检查网络连接' 
